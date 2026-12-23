@@ -1,5 +1,8 @@
 """Chạy toàn bộ thí nghiệm, ghi từng lần đo vào results/dot_raw.csv và results/search_raw.csv.
 
+Chạy theo vòng: mỗi vòng đo mỗi cấu hình một lần, theo thứ tự ngẫu nhiên. Nhờ vậy tải nền
+thay đổi theo thời gian được rải đều cho các cấu hình, không dồn vào một cấu hình.
+
 python scripts/run_bench.py                 # tất cả
 python scripts/run_bench.py --only dot,io   # một số nhóm
 python scripts/run_bench.py --quick         # thử nhanh, ghi vào results/quick_*.csv
@@ -7,16 +10,27 @@ python scripts/run_bench.py --quick         # thử nhanh, ghi vào results/quic
 import argparse
 import csv
 import os
+import random
 import subprocess
 import time
 
 THREADS = [1, 2, 3, 4, 6, 8]
 
 
-def run(exe, group, out, **kw):
+def prime(path):
+    """Đọc lướt tệp để chắc chắn nó đang ở page cache."""
+    with open(path, "rb", buffering=0) as f:
+        buf = bytearray(1 << 24)
+        while f.readinto(buf):
+            pass
+
+
+def run(rnd, exe, group, out, **kw):
     cmd = [os.path.join("build", exe)]
     for k, v in kw.items():
         cmd += ["--" + k.replace("_", "-"), str(v)]
+    if "file" in kw and not kw.get("direct"):
+        prime(kw["file"])
     t = time.time()
     r = subprocess.run(cmd, capture_output=True, text=True)
     if r.returncode:
@@ -28,8 +42,8 @@ def run(exe, group, out, **kw):
         if new:
             w.writeheader()
         for row in rows:
-            w.writerow({"group": group, **row})
-    print(f"[{time.time() - t:6.1f}s] {group}: {' '.join(cmd[1:])}", flush=True)
+            w.writerow({"group": group, **row, "rep": rnd})
+    print(f"vong {rnd} [{time.time() - t:5.1f}s] {group}: {' '.join(cmd[1:])}", flush=True)
 
 
 def main():
@@ -46,18 +60,25 @@ def main():
     small = "data/t8.txt" if q else "data/t64.txt"
     big = "data/t8.txt" if q else "data/t1024.txt"
 
+    jobs = []
+
     def search(group, **kw):
-        run("search", group, fs, reps=a.reps, **kw)
+        jobs.append(("search", group, fs, dict(reps=1, warmup=0, **kw)))
+
+    def dot(group="dot", **kw):
+        jobs.append(("dot", group, fd, dict(reps=1, **kw)))
 
     if "dot" in only:
-        for n in [10**5, 10**6] if q else [10**5, 10**6, 10**7, 5 * 10**7]:
+        for n in [10**5, 10**6] if q else [10**5, 4 * 10**5, 10**6, 10**7, 5 * 10**7]:
             for algo in ("seq", "seq_simd"):
-                run("dot", "dot", fd, algo=algo, n=n, threads=1, reps=a.reps)
+                dot(algo=algo, n=n, threads=1)
             for algo in ("reduction", "reduction_simd", "critical", "false_sharing", "padded"):
                 for p in threads:
-                    run("dot", "dot", fd, algo=algo, n=n, threads=p, reps=a.reps)
+                    dot(algo=algo, n=n, threads=p)
         for p in threads:  # atomic rất chậm: chỉ đo ở một cỡ
-            run("dot", "dot", fd, algo="atomic", n=10**6, threads=p, reps=a.reps, inner=1)
+            dot(algo="atomic", n=10**6, threads=p, inner=1)
+        for p in threads:  # vector 1 phần tử: chỉ còn chi phí tạo và hợp nhất luồng
+            dot("overhead", algo="reduction", n=1, threads=p, inner=2000)
     if "size" in only:  # Aho-Corasick 100 mẫu theo cỡ dữ liệu và số luồng
         for f in dict.fromkeys((small, mid, big)):
             for p in [0] + threads:
@@ -92,6 +113,12 @@ def main():
                     for io in ("block", "double"):
                         search("io", algo="ac", file=big, patterns="data/p100.txt", threads=p, io=io,
                                direct=direct, block_kb=kb)
+
+    rng = random.Random(204)
+    for rnd in range(1, a.reps + 1):
+        rng.shuffle(jobs)
+        for exe, group, out, kw in jobs:
+            run(rnd, exe, group, out, **kw)
 
 
 if __name__ == "__main__":
