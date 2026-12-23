@@ -1,0 +1,45 @@
+\begin{ma}
+// Chiến lược 3: hai bộ đệm. Trong khi các luồng OpenMP tìm trên bộ đệm này thì một
+// luồng riêng đọc khối tiếp theo vào bộ đệm kia.
+template <class M>
+Matches search_double(const M& m, const std::string& path, bool direct, std::size_t block,
+                      const ParOptions& opt, Timing& tm, std::uint64_t& bytes) {
+    const std::size_t overlap = m.max_len() - 1, pad = round_up(overlap);
+    block = round_up(std::max<std::size_t>(block, 1));
+    FileReader file(path, direct);
+    Buffer buf[2] = {make_buffer(pad + block), make_buffer(pad + block)};
+    struct Read {
+        std::size_t got;
+        double time;
+    };
+    auto fetch = [&](int k) {
+        const double t0 = now();
+        const std::size_t got = file.read(buf[k].get() + pad, block);
+        return Read{got, now() - t0};
+    };
+    Matches out;
+    std::size_t keep = 0;
+    bytes = 0;
+    Read cur = fetch(0);
+    tm.io += cur.time;
+    for (int k = 0;; k ^= 1) {
+        const std::size_t lo = pad - keep, end = pad + cur.got;
+        const bool last = cur.got < block;
+        std::future<Read> next;
+        if (!last) {
+            // Chép phần đuôi trước. Luồng đọc chỉ ghi từ pad trở đi nên không đụng vùng này.
+            keep = std::min(overlap, end - lo);
+            std::memcpy(buf[k ^ 1].get() + pad - keep, buf[k].get() + end - keep, keep);
+            next = std::async(std::launch::async, fetch, k ^ 1);
+        }
+        search_region(m, buf[k].get(), lo, pad, end,
+                      static_cast<std::int64_t>(bytes) - static_cast<std::int64_t>(pad), opt, out, tm);
+        bytes += cur.got;
+        if (last) return out;
+        const double t0 = now();
+        cur = next.get();
+        tm.wait += now() - t0;
+        tm.io += cur.time;
+    }
+}
+\end{ma}

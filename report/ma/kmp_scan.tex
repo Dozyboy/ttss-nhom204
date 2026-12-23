@@ -1,0 +1,17 @@
+\begin{ma}
+void scan(const Byte* buf, std::size_t from, std::size_t own, std::size_t to,
+          std::int64_t base, Matches& out) const {
+    const Byte* p = reinterpret_cast<const Byte*>(p_.data());
+    const std::size_t m = p_.size();
+    std::size_t k = 0;  // số ký tự của mẫu đang khớp
+    for (std::size_t i = from; i < to; ++i) {
+        while (k > 0 && buf[i] != p[k]) k = fail_[k - 1];
+        if (buf[i] == p[k]) ++k;
+        if (k == m) {
+            if (i >= own)
+                out.push_back({static_cast<std::uint64_t>(base + (std::int64_t)(i + 1 - m)), 0});
+            k = fail_[k - 1];  // tiếp tục, để không bỏ sót các lần khớp chồng lấn
+        }
+    }
+}
+\end{ma}

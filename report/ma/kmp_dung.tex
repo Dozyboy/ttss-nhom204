@@ -1,0 +1,13 @@
+\begin{ma}
+explicit Kmp(const Patterns& pats) {
+    if (pats.size() != 1) throw std::runtime_error("KMP chi nhan dung mot mau");
+    p_ = pats[0];
+    // fail_[i]: độ dài tiền tố thực sự dài nhất của p[0..i] cũng là hậu tố của nó.
+    fail_.assign(p_.size(), 0);
+    for (std::size_t i = 1, k = 0; i < p_.size(); ++i) {
+        while (k > 0 && p_[i] != p_[k]) k = fail_[k - 1];
+        if (p_[i] == p_[k]) ++k;
+        fail_[i] = static_cast<std::uint32_t>(k);
+    }
+}
+\end{ma}

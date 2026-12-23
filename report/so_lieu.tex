@@ -1,0 +1,165 @@
+% Tệp này do scripts/make_tex.py sinh ra từ results/. Không sửa tay.
+\newcommand{\mGcc}{16.2.0}
+\newcommand{\mPython}{3.14.5}
+\newcommand{\mNumpy}{2.4.2}
+\newcommand{\mPandas}{3.0.3}
+\newcommand{\mMpl}{3.10.8}
+\newcommand{\mSoLanDo}{1.855}
+\newcommand{\bangDot}{%
+\toprule
+$n$ & Dữ liệu & Tuần tự (ms) & $p=1$ & $p=2$ & $p=3$ & $p=4$ & $p=6$ & $p=8$\\\midrule
+$10^5$ & 1{,}5 MB & 0{,}080 & 0{,}90 & 1{,}12 & 1{,}30 & 1{,}23 & 1{,}29 & 1{,}26\\
+$4\cdot 10^5$ & 6{,}1 MB & 0{,}339 & 0{,}92 & 1{,}56 & 2{,}08 & 2{,}67 & 2{,}69 & 2{,}52\\
+$10^6$ & 15{,}3 MB & 1{,}104 & 0{,}95 & 1{,}17 & 1{,}21 & 1{,}25 & 1{,}21 & 1{,}29\\
+$10^7$ & 152{,}6 MB & 11{,}546 & 1{,}00 & 1{,}14 & 1{,}16 & 1{,}19 & 1{,}20 & 1{,}18\\
+$5\cdot 10^7$ & 762{,}9 MB & 67{,}886 & 1{,}14 & 1{,}40 & 1{,}41 & 1{,}40 & 1{,}43 & 1{,}40\\
+\bottomrule}
+\newcommand{\bangCach}{%
+\toprule
+Phiên bản & Luồng & Median & Min & Max & IQR & Speedup\\\midrule
+tuần tự & 1 & 1{,}104 & 1{,}064 & 1{,}699 & 0{,}157 & 1{,}00\\
+tuần tự + SIMD & 1 & 1{,}028 & 0{,}942 & 1{,}117 & 0{,}079 & 1{,}07\\
+reduction & 4 & 0{,}882 & 0{,}842 & 1{,}067 & 0{,}095 & 1{,}25\\
+reduction + SIMD & 4 & 1{,}029 & 0{,}817 & 1{,}217 & 0{,}211 & 1{,}07\\
+critical một lần/luồng & 4 & 0{,}920 & 0{,}832 & 1{,}343 & 0{,}186 & 1{,}20\\
+ô riêng có giãn cách & 4 & 1{,}052 & 1{,}003 & 1{,}382 & 0{,}143 & 1{,}05\\
+ô riêng, false sharing & 4 & 1{,}137 & 0{,}984 & 1{,}454 & 0{,}124 & 0{,}97\\
+atomic từng phần tử & 4 & 61{,}015 & 52{,}415 & 68{,}991 & 3{,}667 & 0{,}02\\
+\bottomrule}
+\newcommand{\bangOverhead}{%
+\toprule
+Số luồng & 1 & 2 & 3 & 4 & 6 & 8\\\midrule
+Chi phí (\textmu s) & 6{,}5 & 27{,}2 & 29{,}2 & 36{,}3 & 43{,}9 & 50{,}2\\
+\bottomrule}
+\newcommand{\mOverBon}{36}
+\newcommand{\mSeqNho}{80}
+\newcommand{\mDotNhoBon}{1{,}23}
+\newcommand{\mDotNhoDuDoan}{1{,}43}
+\newcommand{\mDotVuaBon}{2{,}67}
+\newcommand{\mDotLonBon}{1{,}19}
+\newcommand{\mDotLonTam}{1{,}18}
+\newcommand{\mBangThongMot}{13{,}9}
+\newcommand{\mBangThongTam}{16{,}4}
+\newcommand{\mSimdNho}{1{,}89}
+\newcommand{\mSimdLon}{1{,}06}
+\newcommand{\mAtomicBon}{55}
+\newcommand{\mFsBa}{0{,}72}
+\newcommand{\mPadBa}{1{,}03}
+\newcommand{\bangSize}{%
+\toprule
+Dữ liệu & Luồng & Median & Min & Max & IQR & Đọc & Tìm & $S$ & $E$ & $S_{\text{tìm}}$\\\midrule
+64 MB & tuần tự & 0{,}208 & 0{,}202 & 0{,}239 & 0{,}015 & 0{,}025 & 0{,}176 & -- & -- & --\\
+ & 1 & 0{,}213 & 0{,}203 & 0{,}260 & 0{,}016 & 0{,}027 & 0{,}175 & 0{,}98 & 0{,}98 & 1{,}01\\
+ & 2 & 0{,}121 & 0{,}120 & 0{,}151 & 0{,}003 & 0{,}025 & 0{,}090 & 1{,}72 & 0{,}86 & 1{,}96\\
+ & 3 & 0{,}097 & 0{,}091 & 0{,}109 & 0{,}005 & 0{,}026 & 0{,}065 & 2{,}15 & 0{,}72 & 2{,}70\\
+ & 4 & 0{,}082 & 0{,}080 & 0{,}090 & 0{,}003 & 0{,}025 & 0{,}051 & 2{,}53 & 0{,}63 & 3{,}48\\
+ & 6 & 0{,}068 & 0{,}067 & 0{,}089 & 0{,}002 & 0{,}025 & 0{,}036 & 3{,}09 & 0{,}51 & 4{,}85\\
+ & 8 & 0{,}067 & 0{,}061 & 0{,}091 & 0{,}013 & 0{,}026 & 0{,}032 & 3{,}12 & 0{,}39 & 5{,}42\\\midrule %\\
+256 MB & tuần tự & 0{,}839 & 0{,}808 & 0{,}924 & 0{,}075 & 0{,}114 & 0{,}696 & -- & -- & --\\
+ & 1 & 0{,}829 & 0{,}810 & 0{,}923 & 0{,}040 & 0{,}102 & 0{,}707 & 1{,}01 & 1{,}01 & 0{,}98\\
+ & 2 & 0{,}497 & 0{,}469 & 0{,}582 & 0{,}050 & 0{,}119 & 0{,}364 & 1{,}69 & 0{,}84 & 1{,}91\\
+ & 3 & 0{,}386 & 0{,}355 & 0{,}429 & 0{,}055 & 0{,}109 & 0{,}254 & 2{,}17 & 0{,}72 & 2{,}74\\
+ & 4 & 0{,}334 & 0{,}307 & 0{,}368 & 0{,}039 & 0{,}113 & 0{,}194 & 2{,}51 & 0{,}63 & 3{,}60\\
+ & 6 & 0{,}266 & 0{,}258 & 0{,}330 & 0{,}032 & 0{,}101 & 0{,}141 & 3{,}15 & 0{,}52 & 4{,}95\\
+ & 8 & 0{,}296 & 0{,}228 & 0{,}315 & 0{,}055 & 0{,}123 & 0{,}139 & 2{,}83 & 0{,}35 & 5{,}00\\\midrule %\\
+1024 MB & tuần tự & 3{,}318 & 3{,}213 & 3{,}780 & 0{,}142 & 0{,}455 & 2{,}770 & -- & -- & --\\
+ & 1 & 3{,}234 & 3{,}227 & 3{,}749 & 0{,}308 & 0{,}396 & 2{,}761 & 1{,}03 & 1{,}03 & 1{,}00\\
+ & 2 & 1{,}903 & 1{,}862 & 2{,}443 & 0{,}198 & 0{,}397 & 1{,}427 & 1{,}74 & 0{,}87 & 1{,}94\\
+ & 3 & 1{,}516 & 1{,}432 & 1{,}564 & 0{,}073 & 0{,}434 & 0{,}963 & 2{,}19 & 0{,}73 & 2{,}88\\
+ & 4 & 1{,}276 & 1{,}210 & 1{,}459 & 0{,}133 & 0{,}418 & 0{,}753 & 2{,}60 & 0{,}65 & 3{,}68\\
+ & 6 & 1{,}041 & 1{,}014 & 1{,}250 & 0{,}121 & 0{,}424 & 0{,}542 & 3{,}19 & 0{,}53 & 5{,}11\\
+ & 8 & 0{,}959 & 0{,}894 & 1{,}066 & 0{,}066 & 0{,}406 & 0{,}477 & 3{,}46 & 0{,}43 & 5{,}81\\
+\bottomrule}
+\newcommand{\mF}{16{,}5}
+\newcommand{\mAmdMax}{6{,}1}
+\newcommand{\bangAmdahl}{%
+\toprule
+Số luồng & 1 & 2 & 3 & 4 & 6 & 8\\\midrule
+Amdahl dự đoán & 1{,}00 & 1{,}72 & 2{,}25 & 2{,}67 & 3{,}29 & 3{,}71\\
+Đo được & 1{,}03 & 1{,}74 & 2{,}19 & 2{,}60 & 3{,}19 & 3{,}46\\
+\bottomrule}
+\newcommand{\mSBon}{2{,}60}
+\newcommand{\mEBon}{0{,}65}
+\newcommand{\mStBon}{3{,}68}
+\newcommand{\mEtBon}{0{,}92}
+\newcommand{\mTBon}{1{,}28}
+\newcommand{\mAmdBon}{2{,}67}
+\newcommand{\mSTam}{3{,}46}
+\newcommand{\mETam}{0{,}43}
+\newcommand{\mStTam}{5{,}81}
+\newcommand{\mEtTam}{0{,}73}
+\newcommand{\mTTam}{0{,}96}
+\newcommand{\mAmdTam}{3{,}71}
+\newcommand{\mTseq}{3{,}32}
+\newcommand{\mKhopLon}{169.403}
+\newcommand{\mKmpMbs}{1.190}
+\newcommand{\mAcMbs}{447}
+\newcommand{\bangKmp}{%
+\toprule
+Số luồng & tuần tự & 1 & 2 & 3 & 4 & 6 & 8\\\midrule
+Tìm kiếm (ms) & 215 & 214 & 112 & 97 & 72 & 69 & 61\\
+$S_{\text{tìm}}$ & -- & 1{,}01 & 1{,}92 & 2{,}22 & 2{,}98 & 3{,}10 & 3{,}53\\
+$S$ toàn chương trình & -- & 0{,}99 & 1{,}44 & 1{,}47 & 1{,}55 & 1{,}62 & 1{,}82\\
+\bottomrule}
+\newcommand{\bangMau}{%
+\toprule
+Số mẫu & Trạng thái & Bảng & Dựng (ms) & Số khớp & Tuần tự & 4 luồng & 8 luồng & $S_4$ & $S_8$\\\midrule
+1 & 15 & 15 KB & 0{,}0 & 224 & 447 & 1.686 & 3.001 & 3{,}77 & 6{,}71\\
+10 & 88 & 88 KB & 0{,}2 & 4.028 & 449 & 1.676 & 3.040 & 3{,}73 & 6{,}77\\
+100 & 732 & 732 KB & 1{,}1 & 42.141 & 371 & 1.301 & 2.036 & 3{,}51 & 5{,}49\\
+1.000 & 6.459 & 6{,}3 MB & 8{,}3 & 388.646 & 157 & 566 & 977 & 3{,}60 & 6{,}22\\
+5.000 & 29.978 & 29{,}3 MB & 38{,}6 & 1.485.172 & 101 & 371 & 589 & 3{,}68 & 5{,}83\\
+\bottomrule}
+\newcommand{\bangKhoi}{%
+\toprule
+Cỡ khối & static (ms) & dynamic (ms)\\\midrule
+1 KB & 149 & 163\\
+4 KB & 141 & 117\\
+64 KB & 127 & 122\\
+1 MB & 114 & 115\\
+16 MB & 136 & 111\\
+chia đều & 119 & 114\\
+\bottomrule}
+\newcommand{\bangLech}{%
+\toprule
+Lịch & Cỡ khối & Tìm (s) & $S_{\text{tìm}}$ & Tổng (s) & $S$\\\midrule
+tuần tự & -- & 0{,}865 & -- & 0{,}983 & --\\
+static & chia đều & 0{,}370 & 2{,}34 & 0{,}618 & 1{,}59\\
+static & 1 MB & 0{,}298 & 2{,}91 & 0{,}541 & 1{,}82\\
+dynamic & 1 MB & 0{,}286 & 3{,}02 & 0{,}523 & 1{,}88\\
+\bottomrule}
+\newcommand{\mKhopLech}{15{,}9}
+\newcommand{\mLechDeu}{2{,}34}
+\newcommand{\mLechStatic}{2{,}91}
+\newcommand{\mLechDong}{3{,}02}
+\newcommand{\bangGom}{%
+\toprule
+Luồng & Tìm & Gom & Tìm & Gom & Tỉ lệ\\\midrule
+1 & 214 & 15 & 311 & 64 & 1{,}64\\
+4 & 65 & 15 & 170 & 101 & 3{,}41\\
+8 & 42 & 15 & 184 & 92 & 4{,}77\\
+\bottomrule}
+\newcommand{\mGomBon}{3{,}41}
+\newcommand{\mGomTam}{4{,}77}
+\newcommand{\bangIO}{%
+\toprule
+Cách đọc & Khối & tuần tự & 4 luồng & tuần tự & 4 luồng & RAM đỉnh (MB)\\\midrule
+toàn bộ & -- & 3{,}27 & 1{,}26 & 5{,}64 & 3{,}42 & 1.035\\
+theo khối & 1 MB & 3{,}00 & 1{,}06 & 6{,}34 & 4{,}18 & 10\\
+hai bộ đệm & 1 MB & 2{,}92 & 1{,}09 & 3{,}37 & 3{,}37 & 11\\
+theo khối & 16 MB & 3{,}11 & 1{,}09 & 5{,}46 & 3{,}36 & 26\\
+hai bộ đệm & 16 MB & 2{,}80 & 0{,}88 & 3{,}08 & 2{,}59 & 43\\
+theo khối & 64 MB & 3{,}09 & 1{,}11 & 5{,}57 & 3{,}37 & 74\\
+hai bộ đệm & 64 MB & 2{,}85 & 0{,}88 & 3{,}29 & 2{,}57 & 138\\
+\bottomrule}
+\newcommand{\mDiaMbs}{412}
+\newcommand{\mCacheGbs}{3{,}2}
+\newcommand{\mDiaKhoi}{3{,}36}
+\newcommand{\mDiaDoi}{2{,}59}
+\newcommand{\mDiaDoiLoi}{23}
+\newcommand{\mDiaDoiLoiSeq}{44}
+\newcommand{\mCacheKhoi}{1{,}09}
+\newcommand{\mCacheDoi}{0{,}88}
+\newcommand{\mRamToanBo}{1.035}
+\newcommand{\mRamKhoi}{26}
+\newcommand{\mRamDoi}{43}

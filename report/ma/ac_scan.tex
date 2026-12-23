@@ -1,0 +1,11 @@
+\begin{ma}
+for (std::size_t i = from; i < to; ++i) {
+    const std::uint32_t t = next[s * std::size_t{256} + buf[i]];
+    s = t & ~OUT;
+    if ((t & OUT) && i >= own)
+        for (std::uint32_t k = out_begin_[s]; k < out_begin_[s + 1]; ++k) {
+            const std::uint32_t id = out_list_[k];
+            out.push_back({static_cast<std::uint64_t>(base + (std::int64_t)(i + 1 - len_[id])), id});
+        }
+}
+\end{ma}

@@ -1,0 +1,23 @@
+\begin{ma}
+    // Mỗi khối có vector riêng: không luồng nào ghi vào dữ liệu của luồng khác.
+    std::vector<Matches> part(chunks);
+#pragma omp parallel for num_threads(opt.threads) schedule(runtime)
+    for (std::int64_t c = 0; c < chunks; ++c) {
+        const std::size_t b = own + c * size, e = std::min(b + size, end);
+        Matches local;  // biến cục bộ, tránh false sharing giữa các phần tử của part
+        matcher.scan(buf, warm(b), b, e, base, local);
+        part[c] = std::move(local);
+    }
+    tm.compute += now() - t0;
+
+    t0 = now();
+    // Prefix sum theo số khối cho biết khối c ghi từ vị trí nào => chép song song được.
+    std::vector<std::size_t> offset(chunks + 1, out.size());
+    for (std::int64_t c = 0; c < chunks; ++c) offset[c + 1] = offset[c] + part[c].size();
+    out.resize(offset[chunks]);
+#pragma omp parallel for num_threads(opt.threads) schedule(static)
+    for (std::int64_t c = 0; c < chunks; ++c)
+        std::copy(part[c].begin(), part[c].end(), out.begin() + offset[c]);
+    tm.gather += now() - t0;
+}
+\end{ma}
