@@ -99,7 +99,7 @@ def search():
     for c, l in (("build_s", "Dựng automat"), ("io_s", "Đọc tệp"), ("compute_s", "Tìm kiếm"), ("gather_s", "Gom kết quả")):
         ax.bar(lab, x[c].values, bottom=bottom, label=l, width=.65)
         bottom = bottom + x[c].values
-    ax.set(xlabel="Số luồng", ylabel="Thời gian (s)", title=f"Thành phần thời gian, {s.mb.max():.0f} MB, 100 mẫu")
+    ax.set(xlabel="Số luồng", ylabel="Thời gian (s)", ylim=(0, 1.08 * bottom.max()), title=f"Thành phần thời gian, {s.mb.max():.0f} MB, 100 mẫu")
     ax.grid(axis="x", visible=False)
     ax.legend(fontsize=8)
     save(fig, "breakdown")
