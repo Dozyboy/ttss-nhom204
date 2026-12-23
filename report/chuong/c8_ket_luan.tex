@@ -1,0 +1,21 @@
+\chapter{Kết luận}
+\section{Kết quả đạt được}
+\begin{itemize}
+\item Tìm đúng mọi vị trí của một hoặc nhiều mẫu, kể cả mẫu vắt qua ranh giới khối. Quy tắc gối đầu được chứng minh và kiểm tra bằng hơn 88.000 phép so sánh với bản vét cạn.
+\item Với tệp 1 GB và 100 mẫu, phần tìm kiếm đạt speedup \mStBon{} trên 4 nhân; toàn chương trình đạt \mSTam{} với 8 luồng, giảm từ \mTseq{} s xuống \mTTam{} s.
+\item Điểm nghẽn thay đổi theo bài: tích vô hướng bị chặn bởi băng thông RAM, còn tìm mẫu bị chặn bởi phần đọc tệp. Dùng hai bộ đệm giảm \mDiaDoiLoi\% tổng thời gian khi đọc thẳng từ đĩa.
+\end{itemize}
+Khuyến nghị sử dụng: đọc bằng hai bộ đệm với khối 16 MB, gom bằng prefix sum; chia khối khoảng 1 MB cho luồng nếu mật độ khớp có thể lệch.
+
+\section{Hạn chế}
+\begin{itemize}
+\item Chỉ đo trên một máy 4 nhân, có chạy ứng dụng nền; nhiều cấu hình có IQR khoảng 10\% median. Các chênh lệch nhỏ hơn mức đó không được dùng để kết luận.
+\item Văn bản là dữ liệu sinh, không phải ngôn ngữ tự nhiên.
+\item Bảng chuyển đầy đủ tốn 1 KB mỗi trạng thái, không phù hợp với hàng triệu mẫu.
+\item Danh sách kết quả vẫn nằm trong RAM, nên bộ nhớ tăng theo số lần khớp.
+\item Chưa kiểm tra race condition bằng ThreadSanitizer.
+\item Kho mã nguồn được tạo muộn so với yêu cầu và chưa có commit của mọi thành viên.
+\end{itemize}
+
+\section{Hướng phát triển}
+Nén bảng chuyển bằng cách gộp các byte không xuất hiện trong mẫu; dùng một luồng đọc tồn tại suốt chương trình thay vì tạo mới cho từng khối; ghi kết quả ra tệp theo khối; và mở rộng sang MPI, khi phần gối đầu trở thành thông điệp giữa các tiến trình.

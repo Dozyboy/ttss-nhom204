@@ -1,0 +1,96 @@
+\chapter{Thực nghiệm và phân tích}\label{ch:thucnghiem}
+\section{Môi trường và cách đo}
+\begin{table}[H]\centering\small
+\caption{Môi trường thí nghiệm}\label{tab:env}
+\begin{tabularx}{\textwidth}{@{}l L@{}}
+\toprule
+CPU & Intel Core i7-3770K, 3,5 GHz, 4 nhân / 8 luồng; L2 256 KB mỗi nhân, L3 8 MB dùng chung\\
+RAM & 12 GB DDR3-1600\\
+Ổ đĩa & SSD P3-512, đọc thẳng đo được khoảng \mDiaMbs{} MB/s\\
+Hệ điều hành & Windows 10 Home 10.0.19045, chế độ nguồn High performance\\
+Trình biên dịch & GCC \mGcc{} (MinGW-w64), \m{-std=c++17 -O3 -march=native -fopenmp}\\
+Phân tích & Python \mPython, NumPy \mNumpy, pandas \mPandas, Matplotlib \mMpl\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\textbf{Dữ liệu.} Văn bản được sinh bằng script với seed cố định: 20.000 từ ngẫu nhiên, tần suất theo phân phối Zipf, ba cỡ 64, 256 và 1024 MB. Quanh mỗi mốc 1 MB có một mẫu \m{MAUVATRANHGIOI} đặt vắt qua mốc. Các mẫu còn lại lấy từ những từ hiếm trong từ điển. Trừ khi nói khác, thí nghiệm dùng Aho--Corasick với 100 mẫu.
+
+\textbf{Cách đo.} Mỗi cấu hình đo 7 lần, tổng cộng \mSoLanDo{} lần đo. Các lần đo chia thành 7 vòng; mỗi vòng chạy mọi cấu hình một lần theo thứ tự ngẫu nhiên. Cách này được chọn sau lần đo đầu tiên, khi các lần lặp chạy liền nhau: tải nền của máy thay đổi giữa buổi khiến cùng một cấu hình lệch tới 39\% giữa hai nhóm thí nghiệm. Bộ số liệu đó không được dùng nhưng vẫn lưu trong \m{results/lan1}. Báo cáo dùng median, kèm min, max và IQR. Trừ các mục nói rõ ``đọc thẳng từ đĩa'', tệp đã nằm sẵn trong page cache.
+
+\section{Speedup theo số luồng và cỡ dữ liệu}
+Bảng~\ref{tab:size} ghi đủ số liệu, hình~\ref{fig:speedup} so sánh speedup của riêng phần tìm kiếm với speedup của toàn chương trình.
+\begin{table}[H]\centering\scriptsize
+\caption{Aho--Corasick, 100 mẫu, đọc toàn bộ tệp. Thời gian tính bằng giây; $S_{\text{tìm}}$ chỉ tính phần tìm kiếm}\label{tab:size}
+\begin{tabular}{lr*{9}{r}}\bangSize\end{tabular}
+\end{table}
+\hinh{speedup.pdf}{Speedup của phần tìm kiếm (trái) và của toàn chương trình (phải)}{fig:speedup}
+
+Với tệp 1 GB:
+\begin{itemize}
+\item \textbf{Phần tìm kiếm} mở rộng tốt đến 4 nhân vật lý: speedup \mStBon, efficiency \mEtBon. Khác với tích vô hướng, mỗi byte ở đây cần một lần tra bảng phụ thuộc kết quả trước, nên CPU bận hơn và RAM chưa phải điểm nghẽn.
+\item \textbf{Từ 4 lên 8 luồng}, speedup phần tìm vẫn tăng lên \mStTam{} nhưng efficiency giảm còn \mEtTam. Các luồng thêm vào là siêu phân luồng: hai luồng dùng chung một nhân, tận dụng lúc luồng kia chờ bộ nhớ, chứ không có thêm đơn vị tính toán.
+\item \textbf{Toàn chương trình} chỉ đạt \mSBon{} với 4 luồng và \mSTam{} với 8 luồng, vì phần đọc tệp không được song song hóa (hình~\ref{fig:breakdown}).
+\end{itemize}
+Ba cỡ dữ liệu cho đường speedup gần như trùng nhau. Đó là vì cả thời gian đọc và thời gian tìm đều tỉ lệ với $n$, nên tỉ lệ phần tuần tự không giảm khi tệp lớn lên. Riêng 256 MB với 8 luồng thấp hơn 6 luồng, nhưng IQR ở đó lớn nên chênh lệch này không đủ tin cậy.
+
+\hinh[.72]{breakdown.pdf}{Thành phần thời gian với tệp 1 GB}{fig:breakdown}
+
+\subsection*{Đối chiếu với định luật Amdahl}
+Từ bản tuần tự, phần ngoài tìm kiếm chiếm $f=\mF\%$. Thay vào công thức~(\ref{eq:amdahl}) được bảng~\ref{tab:amdahl}; cận trên khi $p\to\infty$ là \mAmdMax.
+\bang{l*{6}{r}}{\bangAmdahl}{Speedup toàn chương trình, tệp 1 GB: dự đoán theo Amdahl và đo được}{tab:amdahl}
+Số đo bám sát dự đoán. Giá trị 1,03 ở một luồng nằm trong sai số đo, không phải tăng tốc thật. Ở 8 luồng, số đo thấp hơn dự đoán vì Amdahl coi 8 luồng là 8 nhân. Như vậy, muốn nhanh hơn nữa thì phải xử lý phần đọc tệp (mục~\ref{sec:io}).
+
+\section{KMP với một mẫu}
+Khi chỉ có một mẫu, có thể dùng KMP thay cho Aho--Corasick (bảng~\ref{tab:kmp}).
+\bang{l*{7}{r}}{\bangKmp}{KMP, một mẫu, tệp 256 MB}{tab:kmp}
+Bản tuần tự của KMP tìm được \mKmpMbs{} MB/s, nhanh hơn Aho--Corasick với cùng một mẫu (\mAcMbs{} MB/s). Mẫu bắt đầu bằng chữ hoa còn văn bản toàn chữ thường, nên KMP hầu như chỉ so một ký tự rồi đi tiếp, và CPU đoán nhánh gần như luôn đúng. Aho--Corasick thì phải chờ kết quả tra bảng của byte trước mới xử lý được byte sau. Kết quả này vì thế có lợi cho KMP hơn trường hợp chung.
+
+Ngược lại, KMP có speedup thấp hơn: quét càng nhanh thì càng sớm chạm giới hạn băng thông bộ nhớ, và thời gian đọc tệp chiếm tỉ lệ càng lớn.
+
+\section{Ảnh hưởng của số mẫu}\label{sec:somau}
+Thí nghiệm tăng số mẫu từ 1 đến 5.000 trên cùng một tệp (bảng~\ref{tab:mau}, hình~\ref{fig:patterns}).
+\begin{table}[H]\centering\scriptsize
+\caption{Aho--Corasick theo số mẫu, tệp 256 MB. Ba cột giữa là thông lượng tìm kiếm (MB/s)}\label{tab:mau}
+\begin{tabular}{r*{9}{r}}\bangMau\end{tabular}
+\end{table}
+\hinh[.72]{patterns.pdf}{Thông lượng tìm kiếm theo số mẫu}{fig:patterns}
+Về lý thuyết, mỗi byte luôn tốn một phép chuyển. Thực tế thông lượng giữ nguyên đến 10 mẫu, khi bảng còn vừa L2 của một nhân, rồi giảm khi bảng phải nằm ở L3 (100 mẫu) và vượt L3 (5.000 mẫu). Số lần khớp cũng tăng theo số mẫu, nên một phần thời gian là để ghi kết quả; thí nghiệm này không tách được hai nguyên nhân. Dù vậy, 5.000 mẫu chỉ làm chậm khoảng 4 lần, trong khi chạy KMP lần lượt cho từng mẫu phải quét văn bản 5.000 lần.
+
+Thời gian dựng automat không quá 40 ms, nhỏ so với thời gian tìm.
+
+\section{Cỡ khối và cách lập lịch}\label{sec:lech}
+Trước hết xét dữ liệu có mật độ khớp đều (bảng~\ref{tab:khoi}).
+\bang{lrr}{\bangKhoi}{Thời gian tìm và gom theo cỡ khối, 8 luồng, tệp 256 MB có mật độ khớp đều}{tab:khoi}
+Khối 1 KB chậm nhất ở cả hai lịch: 256 MB thành hơn 260.000 khối, chi phí lập lịch và quản lý vector trở nên đáng kể. Từ 4 KB trở lên, các khác biệt nằm trong độ phân tán của phép đo, nên với dữ liệu đều không có lý do rõ ràng để chọn \m{dynamic}.
+
+Để thấy tác dụng của lập lịch, nhóm tạo tệp lệch: một phần tư đầu tệp chỉ gồm 10 từ phổ biến nhất và cũng chính là 10 mẫu cần tìm, tổng cộng \mKhopLech{} triệu lần khớp.
+\bang{llrrrr}{\bangLech}{Dữ liệu lệch, 256 MB, 4 luồng}{tab:lech}
+Khi chia đều, luồng đầu nhận trọn vùng dày đặc và các luồng khác phải chờ, speedup phần tìm chỉ \mLechDeu. Chia nhỏ thành khối 1 MB nâng lên \mLechDong{} với \m{dynamic} và \mLechStatic{} với \m{static}. Hai con số này gần nhau vì lịch \m{static} phát khối xoay vòng cũng đã rải đều vùng dày đặc. Yếu tố quyết định ở đây là \emph{chia nhỏ khối}, còn \m{dynamic} chỉ hơn rất ít.
+
+\section{Cách gom kết quả}
+Bảng~\ref{tab:gom} so sánh hai cách gom khi có rất nhiều lần khớp.
+\begin{table}[H]\centering\footnotesize
+\caption{Prefix sum và \texttt{critical}, tệp 64 MB, 2,5 triệu lần khớp, thời gian tính bằng ms. Cột cuối là tổng thời gian của \texttt{critical} chia cho prefix sum}\label{tab:gom}
+\begin{tabular}{rrrrrr}
+ & \multicolumn{2}{c}{prefix sum} & \multicolumn{2}{c}{critical} & \\
+\bangGom\end{tabular}
+\end{table}
+Phương án \m{critical} chậm hơn \mGomBon{} lần với 4 luồng và \mGomTam{} lần với 8 luồng. Mỗi kết quả là một lần xếp hàng vào vùng găng, và cuối cùng còn phải sắp xếp lại. Từ 4 lên 8 luồng, phần tìm của \m{critical} không nhanh thêm.
+
+\section{So sánh các cách đọc tệp}\label{sec:io}
+Ba cách đọc ở mục~\ref{sec:bacach} được đo trong hai tình huống: tệp đã ở page cache và đọc thẳng từ đĩa (bảng~\ref{tab:io}, hình~\ref{fig:io}).
+\begin{table}[H]\centering\footnotesize
+\caption{Tổng thời gian (giây) với tệp 1 GB, 100 mẫu}\label{tab:io}
+\begin{tabular}{llrrrrr}
+ & & \multicolumn{2}{c}{Page cache} & \multicolumn{2}{c}{Đọc thẳng từ đĩa} & \\
+\bangIO\end{tabular}
+\end{table}
+\hinh{io.pdf}{Tổng thời gian theo cách đọc tệp}{fig:io}
+\begin{itemize}
+\item \textbf{Bộ nhớ.} Đọc toàn bộ cần \mRamToanBo{} MB. Đọc theo khối 16 MB chỉ cần \mRamKhoi{} MB, hai bộ đệm cần \mRamDoi{} MB, và không phụ thuộc cỡ tệp.
+\item \textbf{Thời gian.} Đọc theo khối không chậm hơn đọc toàn bộ, trừ khi khối quá nhỏ (1 MB) và phải đọc thẳng từ đĩa.
+\item \textbf{Khi đọc thẳng từ đĩa}, đĩa chỉ đạt khoảng \mDiaMbs{} MB/s nên thời gian đọc lớn hơn thời gian tìm của 4 luồng. Hai bộ đệm với khối 16 MB giảm từ \mDiaKhoi{} s xuống \mDiaDoi{} s (giảm \mDiaDoiLoi\%), gần bằng riêng thời gian đọc. Đúng như dự đoán $\max(R,C)$, đĩa là giới hạn và thêm luồng tìm kiếm không còn ích.
+\item \textbf{Khi tệp ở page cache}, hai bộ đệm với khối 16 MB và 4 luồng vẫn tốt nhất: \mCacheDoi{} s so với \mCacheKhoi{} s. Với khối 1 MB thì không có lợi, vì mỗi khối phải tạo một luồng đọc mới.
+\end{itemize}
+Cột ``tuần tự'' của hai bộ đệm thực chất dùng hai luồng, một đọc và một tìm. Vì vậy không nên lấy nó làm mốc speedup.

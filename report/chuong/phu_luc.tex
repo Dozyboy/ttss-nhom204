@@ -1,0 +1,29 @@
+\chapter{Hướng dẫn chạy lại}
+\section*{Biên dịch và kiểm thử}
+\begin{ma}
+.\build.ps1 -Test          # Windows
+make test                  # Linux
+\end{ma}
+\section*{Chạy thử với dữ liệu mẫu}
+\begin{ma}
+.\build\search --file tests/data/mau.txt --patterns tests/data/mau_patterns.txt --threads 4 --reps 1 --out build/kq.txt
+\end{ma}
+Đáp án đúng nằm trong \m{tests/data/mau_ket_qua.txt}.
+\section*{Tái lập thí nghiệm và báo cáo}
+\begin{ma}
+python scripts/gen_data.py     # sinh khoảng 1,6 GB dữ liệu
+python scripts/env_info.py     # ghi cấu hình máy
+python scripts/run_bench.py    # đo, ghi results/*_raw.csv
+python scripts/plot.py         # bảng tổng hợp và hình
+python scripts/make_tex.py     # số liệu cho báo cáo
+\end{ma}
+Mọi số đo trong bảng của chương~\ref{ch:dot} và chương~\ref{ch:thucnghiem} do \m{make_tex.py} lấy trực tiếp từ các tệp CSV.
+
+\chapter{Mã nguồn chính}
+\section*{Dựng automat Aho--Corasick}
+\input{ma/ac_dung}
+\section*{Thuật toán KMP}
+\input{ma/kmp_dung}
+\input{ma/kmp_scan}
+\section*{Đọc tệp với hai bộ đệm}
+\input{ma/hai_bo_dem}
