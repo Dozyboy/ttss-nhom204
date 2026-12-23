@@ -1,0 +1,9 @@
+6	toán
+12	song
+17	song
+34	toán
+83	aaa
+84	aaa
+90	she
+91	he
+91	hers
