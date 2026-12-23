@@ -1,0 +1,50 @@
+% Định dạng dùng lại từ các báo cáo trước của thành viên nhóm
+\usepackage[T5]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[vietnamese]{babel}
+\usepackage{tgtermes}
+\usepackage{tgcursor}
+\usepackage[left=3cm,right=2cm,top=2.5cm,bottom=2.5cm,headheight=15pt]{geometry}
+\usepackage{setspace}
+\onehalfspacing
+\usepackage{indentfirst}
+\setlength{\parindent}{1cm}
+\usepackage{graphicx}
+\graphicspath{{../results/figures/}{./}}
+\usepackage{array,booktabs,float,tabularx}
+\usepackage{enumitem}
+\setlist{nosep,leftmargin=1.4cm,topsep=3pt}
+\usepackage[font=small,labelfont=bf,skip=6pt]{caption}
+\usepackage{amsmath,amsthm}
+\newtheorem{menhde}{Mệnh đề}[chapter]
+\newcolumntype{L}{>{\raggedright\arraybackslash}X}
+\renewcommand{\arraystretch}{1.15}
+\emergencystretch=2.5em
+\usepackage[table]{xcolor}
+\definecolor{hustred}{RGB}{170,29,43}
+\definecolor{hustblue}{RGB}{20,40,110}
+\usepackage{tikz}
+\usetikzlibrary{calc,positioning,arrows.meta,decorations.pathreplacing}
+\usepackage{titlesec}
+\addto\captionsvietnamese{\renewcommand{\chaptername}{Chương}\renewcommand{\bibname}{Tài liệu tham khảo}}
+\titleformat{\chapter}[display]
+  {\normalfont\bfseries\color{hustblue}}
+  {\large\MakeUppercase{\chaptertitlename}~\thechapter}{6pt}
+  {\LARGE}[\vspace{4pt}{\color{hustred}\titlerule[1.2pt]}]
+\titlespacing*{\chapter}{0pt}{-10pt}{24pt}
+\usepackage{fancyhdr}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small Tính toán song song}
+\fancyhead[R]{\small Nhóm 204}
+\fancyfoot[C]{\thepage}
+\usepackage{fvextra}
+\fvset{fontsize=\footnotesize,breaklines,breakanywhere,frame=leftline,framerule=1.4pt,rulecolor=\color{hustblue},framesep=8pt,baselinestretch=1}
+\DefineVerbatimEnvironment{ma}{Verbatim}{}
+\PassOptionsToPackage{obeyspaces}{url}
+\usepackage[hidelinks,unicode]{hyperref}
+\DeclareUrlCommand\m{\def\UrlFont{\small\ttfamily}}
+% #1 độ rộng, #2 tệp, #3 chú thích, #4 nhãn
+\newcommand{\hinh}[4][1]{\begin{figure}[!ht]\centering\includegraphics[width=#1\textwidth]{#2}\caption{#3}\label{#4}\end{figure}}
+% #1 định dạng cột, #2 bảng, #3 chú thích, #4 nhãn
+\newcommand{\bang}[4]{\begin{table}[H]\centering\footnotesize\caption{#3}\label{#4}\begin{tabular}{#1}#2\end{tabular}\end{table}}
