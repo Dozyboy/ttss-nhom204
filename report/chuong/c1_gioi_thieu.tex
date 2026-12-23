@@ -1,0 +1,27 @@
+\chapter{Giới thiệu và yêu cầu}
+\section{Phát biểu bài toán}
+\textbf{Bài chung.} Cho hai vector $a, b \in \mathbf{R}^n$, tính $s=\sum_{i=0}^{n-1} a_i b_i$.
+
+\textbf{Bài riêng (chủ đề 7).} Cho văn bản $T$ gồm $n$ byte lưu trong một tệp và tập $K$ mẫu $P_1,\dots,P_K$, trong đó $P_j$ dài $m_j$ byte. Tìm tất cả các cặp $(i,j)$ sao cho
+\[ T[i\,..\,i+m_j-1] = P_j. \]
+Các lần xuất hiện chồng lấn đều được tính: mẫu \m{aaa} xuất hiện hai lần trong \m{aaaa}. Vị trí được tính theo byte từ 0, nên chương trình làm việc được với mọi bảng mã, kể cả tiếng Việt UTF-8. Ký hiệu $m_{\max}=\max_j m_j$.
+
+\section{Yêu cầu và cách đáp ứng}
+\begin{table}[H]\centering\small
+\caption{Yêu cầu của đề và phần tương ứng}\label{tab:yeucau}
+\begin{tabularx}{\textwidth}{@{}L L l@{}}
+\toprule
+Yêu cầu & Cách đáp ứng & Mục\\\midrule
+Có bản tuần tự và song song & Mỗi thuật toán có bản tuần tự riêng làm mốc & \ref{ch:dot}, \ref{ch:caidat}\\
+Thiết kế theo PCAM & Bốn bước, kèm lý do lựa chọn & \ref{ch:pcam}\\
+Mẫu bị cắt ở ranh giới khối & Gối đầu $m_{\max}-1$ byte, có chứng minh & \ref{sec:ranhgioi}\\
+Kiểm tra chính xác vị trí & So từng vị trí với bản vét cạn & \ref{ch:kiemthu}\\
+So sánh đọc toàn bộ và đọc theo khối & Ba cách đọc, có và không có page cache & \ref{sec:io}\\
+Ít nhất 3 cỡ dữ liệu, mỗi cấu hình ít nhất 5 lần & 64, 256, 1024 MB; 7 lần; median, min--max, IQR & \ref{ch:thucnghiem}\\
+Speedup, efficiency theo phạm vi đo & Tách khởi tạo, đọc tệp, tìm kiếm, gom kết quả & \ref{ch:thucnghiem}\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Phạm vi}
+Chương trình chạy trên một máy có bộ nhớ chung, dùng OpenMP. Báo cáo không xét hệ phân tán (MPI) hay GPU, và chỉ xét khớp chính xác, không xét khớp gần đúng hay biểu thức chính quy.

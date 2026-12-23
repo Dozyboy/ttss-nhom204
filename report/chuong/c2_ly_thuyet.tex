@@ -1,0 +1,58 @@
+\chapter{Cơ sở lý thuyết}
+\section{Đánh giá chương trình song song}
+Gọi $T_s$ là thời gian của chương trình \emph{tuần tự} và $T_p$ là thời gian của bản song song dùng $p$ luồng. Speedup và efficiency là
+\[ S_p=\frac{T_s}{T_p}, \qquad E_p=\frac{S_p}{p}. \]
+Mốc $T_s$ ở đây là chương trình tuần tự thật, không phải bản song song chạy một luồng, để chi phí của OpenMP không bị giấu đi.
+
+Nếu tỉ lệ $f$ của thời gian tuần tự không song song hóa được thì theo định luật Amdahl~\cite{amdahl}
+\begin{equation}\label{eq:amdahl}
+S_p \le \frac{1}{f+\frac{1-f}{p}} < \frac1f .
+\end{equation}
+
+\section{Mô hình bộ nhớ chung và OpenMP}
+OpenMP~\cite{openmp} dùng mô hình fork--join: một nhóm luồng được đánh thức ở đầu vùng \m{parallel} và đồng bộ ở cuối vùng. Ba hiện tượng quan trọng với báo cáo này:
+\begin{itemize}
+\item \textbf{Race condition.} Hai luồng cùng truy cập một biến, ít nhất một luồng ghi, mà không đồng bộ. Phép \m{s += x} gồm đọc, cộng, ghi, nên các luồng có thể ghi đè kết quả của nhau.
+\item \textbf{False sharing.} Hai luồng ghi vào hai biến khác nhau nhưng cùng nằm trong một cache line 64 byte. Kết quả vẫn đúng, nhưng cache line bị chuyển qua lại giữa các nhân.
+\item \textbf{Băng thông bộ nhớ.} Các nhân dùng chung đường tới RAM. Khi mỗi phần tử chỉ cần rất ít phép tính, thêm nhân không giúp được nhiều vì các nhân cùng chờ dữ liệu.
+\end{itemize}
+
+\section{Thuật toán Knuth--Morris--Pratt}
+Vét cạn thử mẫu ở từng vị trí, tốn $O(nm)$ trong trường hợp xấu nhất. KMP~\cite{kmp} tận dụng phần đã khớp. Với mẫu $P$, đặt $\mathit{fail}[i]$ là độ dài lớn nhất của tiền tố thực sự của $P[0..i]$ đồng thời là hậu tố của $P[0..i]$. Ví dụ với \m{ababaca}:
+\begin{center}\small
+\begin{tabular}{l*{7}{c}}
+\toprule
+$i$ & 0&1&2&3&4&5&6\\
+$P[i]$ & a&b&a&b&a&c&a\\
+$\mathit{fail}[i]$ & 0&0&1&2&3&0&1\\
+\bottomrule
+\end{tabular}
+\end{center}
+Khi đang khớp $k$ ký tự mà ký tự tiếp theo sai, thuật toán đặt $k\leftarrow \mathit{fail}[k-1]$ và không lùi con trỏ văn bản. Mỗi byte làm $k$ tăng nhiều nhất 1, mỗi lần lùi làm $k$ giảm ít nhất 1, nên tổng số lần lùi không quá $n$. Độ phức tạp là $O(n+m)$.
+
+\section{Thuật toán Aho--Corasick}
+Aho--Corasick~\cite{ac} tìm nhiều mẫu trong một lượt quét:
+\begin{enumerate}
+\item Dựng cây tiền tố (trie) của các mẫu. Mỗi nút là một trạng thái.
+\item Duyệt cây theo chiều rộng để tính liên kết thất bại: từ trạng thái $s$ trỏ tới hậu tố thực sự dài nhất của $s$ cũng là một trạng thái.
+\item Điền kín bảng chuyển $\delta(s,c)$ cho mọi byte $c$. Khi quét, mỗi byte cần đúng một phép tra bảng.
+\end{enumerate}
+\begin{figure}[!ht]\centering
+\begin{tikzpicture}[n/.style={circle,draw=hustblue,minimum size=8mm,inner sep=0,font=\small},k/.style={n,double,fill=hustblue!12},>=Stealth,x=1.9cm,y=1.25cm]
+\node[n](0) at(0,0){0};
+\node[n](1) at(1,1){1};\node[k](2) at(2,1){2};\node[n](8) at(3,1){8};\node[k](9) at(4,1){9};
+\node[n](6) at(2,0){6};\node[k](7) at(3,0){7};
+\node[n](3) at(1,-1){3};\node[n](4) at(2,-1){4};\node[k](5) at(3,-1){5};
+\foreach \a/\b/\c in {0/1/h,1/2/e,2/8/r,8/9/s,1/6/i,6/7/s,0/3/s,3/4/h,4/5/e}\draw[->](\a)--node[fill=white,inner sep=1pt,font=\small\ttfamily]{\c}(\b);
+\draw[->,dashed,hustred](4)to[bend left=12](1);
+\draw[->,dashed,hustred](5)to[bend right=20](2);
+\draw[->,dashed,hustred](7)to[out=-150,in=35](3);
+\draw[->,dashed,hustred](9)to[out=-80,in=0](3.4,-1.75)to[out=180,in=-45](3);
+\end{tikzpicture}
+\caption{Automat của tập mẫu \{he, she, his, hers\}. Nét đứt là các liên kết thất bại không trỏ về gốc; nút viền kép là trạng thái có khớp.}\label{fig:trie}
+\end{figure}
+
+Quét mất $O(n+z)$ với $z$ là số lần khớp. Bảng chuyển có $256$ mục 4 byte cho mỗi trạng thái, tức 1 KB. Vì vậy thời gian thực tế vẫn phụ thuộc số mẫu qua mức độ vừa cache của bảng (mục~\ref{sec:somau}).
+
+\section{Phương pháp PCAM}
+PCAM~\cite{foster} chia việc thiết kế thành bốn bước: phân rã (Partitioning), truyền thông (Communication), gộp (Agglomeration) và ánh xạ (Mapping). Hai bước đầu tìm tối đa khả năng song song, hai bước sau điều chỉnh cho hợp với máy thật.

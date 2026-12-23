@@ -1,0 +1,40 @@
+\chapter{Bài chung: tích vô hướng}\label{ch:dot}
+\section{Thiết kế}
+Mỗi tích $a_ib_i$ độc lập nên phân rã theo dữ liệu là tự nhiên. Truyền thông duy nhất là cộng các tổng cục bộ. Vì mọi phần tử tốn công như nhau, mỗi luồng nhận một đoạn liên tiếp dài khoảng $n/p$ (lịch \m{static}).
+
+Điểm cần khảo sát là \emph{cách cộng dồn}. Nhóm cài đặt các bản sau, trong \m{src/dot/dot.cpp}:
+\begin{itemize}
+\item \textbf{tuần tự} và \textbf{tuần tự + SIMD}: bản sau dùng \m{omp simd}, một lệnh AVX xử lý 4 số \m{double};
+\item \textbf{reduction}: mỗi luồng một bản sao của \m{s}, OpenMP cộng lại ở cuối;
+\item \textbf{critical một lần/luồng}: tự viết lại reduction bằng tổng cục bộ;
+\item \textbf{atomic từng phần tử}: phản ví dụ, đúng nhưng đồng bộ $n$ lần;
+\item \textbf{ô riêng}: mỗi luồng cộng vào một ô của mảng chung. Bản \emph{false sharing} đặt các ô kề nhau, bản \emph{có giãn cách} đặt cách nhau 128 byte.
+\end{itemize}
+\input{ma/reduction}
+Hai bản ``ô riêng'' khai báo ô là \m{volatile} để mỗi vòng lặp thực sự ghi ra bộ nhớ. Nếu không, trình biên dịch giữ tổng trong thanh ghi và false sharing không còn quan sát được. Hệ quả là hai bản này chỉ nên so với nhau.
+
+\section{Kết quả theo cỡ vector}
+Bảng~\ref{tab:dot} và hình~\ref{fig:dot} cho thấy speedup không tăng đều theo $n$ mà chia thành ba vùng.
+\bang{lrr*{6}{r}}{\bangDot}{Speedup của bản reduction theo cỡ vector và số luồng}{tab:dot}
+\hinh{dot.pdf}{Tích vô hướng: speedup theo cỡ vector (trái) và thời gian của các cách cộng dồn (phải)}{fig:dot}
+
+\begin{itemize}
+\item \textbf{Vector nhỏ} ($n=10^5$). Bản tuần tự chỉ mất \mSeqNho~\textmu s, trong khi riêng việc mở và đóng vùng song song 4 luồng đã mất khoảng \mOverBon~\textmu s (bảng~\ref{tab:overhead}). Tính cả chi phí này thì speedup dự đoán là \mDotNhoDuDoan, đo được \mDotNhoBon.
+\item \textbf{Vector vừa cache L3} ($n=4\cdot10^5$, 6,1 MB trong 8 MB L3). Dữ liệu ở gần các nhân nên đạt speedup \mDotVuaBon{} với 4 luồng, cao nhất trong bảng.
+\item \textbf{Vector lớn hơn cache} ($n\ge 10^6$). Speedup dừng quanh 1,2--1,4 dù dùng bao nhiêu luồng. Với $n=10^7$, một luồng đã đọc \mBangThongMot{} GB/s và 8 luồng chỉ đạt \mBangThongTam{} GB/s. Giới hạn lúc này là băng thông RAM, không phải số nhân.
+\end{itemize}
+SIMD cho cùng kết luận: nhanh hơn \mSimdNho{} lần khi vector nhỏ, nhưng chỉ \mSimdLon{} lần khi $n=10^7$.
+
+\bang{l*{6}{r}}{\bangOverhead}{Chi phí của một vùng \texttt{parallel for reduction} gần như rỗng ($n=1$)}{tab:overhead}
+
+\section{Kết quả theo cách cộng dồn}
+Bảng~\ref{tab:cach} so sánh các phiên bản ở cùng một cỡ vector.
+\bang{lr*{5}{r}}{\bangCach}{Các cách cộng dồn, $n=10^6$, thời gian tính bằng ms}{tab:cach}
+\begin{itemize}
+\item \textbf{atomic từng phần tử} chậm hơn bản tuần tự \mAtomicBon{} lần với 4 luồng. Các luồng tranh nhau một ô nhớ, và càng nhiều luồng càng chậm.
+\item \textbf{critical một lần/luồng} gần bằng reduction vì cả chương trình chỉ có $p$ lần vào vùng găng.
+\item \textbf{False sharing} thấy rõ hơn khi dữ liệu nằm trong cache: với $n=4\cdot10^5$ và 4 luồng, bản có giãn cách đạt speedup \mPadBa{} còn bản false sharing chỉ đạt \mFsBa. Khi vector lớn, chênh lệch giảm vì thời gian chờ RAM lấn át.
+\end{itemize}
+
+\section{Độ chính xác}
+Phép cộng số thực không có tính kết hợp nên bản song song có thể khác bản tuần tự ở các chữ số cuối. Bộ kiểm thử so mọi phiên bản với đáp án tính bằng số nguyên hoặc với sai số tương đối cho phép, ở nhiều cỡ $n$ và số luồng.
