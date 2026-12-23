@@ -1,0 +1,60 @@
+\chapter{Thiết kế bài tìm mẫu theo PCAM}\label{ch:pcam}
+\section{Phân rã}
+Có hai hướng: chia theo mẫu (mỗi luồng tìm một nhóm mẫu trên cả văn bản) hoặc chia theo văn bản. Aho--Corasick xử lý mọi mẫu trong một lượt quét, nên chia theo mẫu bắt mỗi luồng quét lại toàn bộ $n$ byte và lãng phí. Nhóm chọn \textbf{phân rã theo dữ liệu}: văn bản được chia thành các khối liên tiếp, rời nhau $[b_c, e_c)$. Automat chỉ được đọc khi tìm nên mọi luồng dùng chung một bản.
+
+\section{Truyền thông và xử lý ranh giới}\label{sec:ranhgioi}
+Automat quét tuần tự: trạng thái tại byte $i$ phụ thuộc các byte trước đó. Tuy nhiên, muốn nhận ra một lần khớp kết thúc tại $i$ thì chỉ cần tối đa $m_{\max}$ byte cuối. Vì vậy mỗi luồng bắt đầu từ trạng thái gốc, sớm hơn khối của mình $m_{\max}-1$ byte, và chỉ ghi nhận lần khớp có \textbf{byte cuối} nằm trong khối.
+
+\begin{figure}[!ht]\centering
+\begin{tikzpicture}[x=1cm,y=1cm,font=\small]
+\fill[hustblue!12](0,0)rectangle(6.5,.8);\fill[hustred!12](6.5,0)rectangle(13,.8);
+\draw(0,0)rectangle(13,.8);\draw[very thick](6.5,-.25)--(6.5,1.05);
+\node at(2.6,.4){khối $c-1$};\node at(10.4,.4){khối $c$};
+\fill[orange!75](5.6,.12)rectangle(7.3,.68);\node at(6.45,.4){mẫu};
+\draw[-{Stealth},hustblue,very thick](0,-.65)--(6.5,-.65)node[midway,below]{luồng 1 quét};
+\draw[-{Stealth},hustred,very thick](4.6,-1.4)--(13,-1.4)node[midway,below]{luồng 2 quét, khởi động sớm hơn};
+\draw[dotted](4.6,-1.4)--(4.6,1.2);
+\draw[decorate,decoration={brace,amplitude=5pt}](4.6,1.2)--(6.45,1.2)node[midway,above=6pt]{$m_{\max}-1$ byte};
+\end{tikzpicture}
+\caption{Mẫu vắt qua ranh giới có byte cuối thuộc khối $c$ nên chỉ luồng 2 ghi nhận}\label{fig:overlap}
+\end{figure}
+
+\begin{menhde}
+Hợp kết quả của các khối chứa mỗi lần khớp của văn bản đúng một lần.
+\end{menhde}
+\begin{proof}
+Xét lần khớp dài $m\le m_{\max}$ có byte cuối tại $i$. Các khối rời nhau và phủ kín văn bản nên có đúng một khối $[b,e)$ chứa $i$.
+
+\emph{Không trùng.} Các khối khác không ghi nhận lần khớp này vì $i$ nằm ngoài chúng.
+
+\emph{Không sót.} Lần khớp bắt đầu tại $i-m+1\ge b-(m_{\max}-1)$ và không nhỏ hơn 0, nên nằm trọn trong vùng luồng quét. Sau khi đọc byte $i$, trạng thái của automat là hậu tố dài nhất của \emph{phần đã quét} đồng thời là tiền tố của một mẫu. Phần đã quét chứa trọn mẫu nên trạng thái này nhận mẫu làm hậu tố, và lần khớp được ghi nhận.
+\end{proof}
+
+Truyền thông còn lại là gom kết quả. Mỗi khối ghi vào vector riêng. Sau khi quét xong, tổng tiền tố (prefix sum) của số lần khớp cho biết khối $c$ ghi vào đâu trong mảng kết quả:
+\[ \mathit{offset}[c+1]=\mathit{offset}[c]+|\mathit{part}[c]|. \]
+Các đoạn đích rời nhau nên các luồng chép đồng thời mà không cần khóa, và thứ tự luôn giống bản tuần tự.
+
+\section{Gộp}
+Mỗi khối quét thừa tối đa $m_{\max}-1$ byte. Với cỡ khối $B$, tỉ lệ công thừa là $(m_{\max}-1)/B$: mẫu dài 14 byte và khối 1 KB thừa khoảng 1,3\%, khối 1 MB thì không đáng kể. Khối nhỏ còn làm tăng số lần lập lịch và số vector kết quả. Mặc định của chương trình là mỗi luồng một khối; cỡ khối là tham số để khảo sát.
+
+\section{Ánh xạ}
+Nếu mật độ khớp đều, các khối tốn thời gian như nhau và lịch \m{static} là đủ. Nếu các lần khớp dồn vào một vùng, luồng nhận vùng đó xong sau cùng. Khi ấy nên chia nhỏ khối và dùng \m{dynamic}, để luồng rảnh nhận khối tiếp theo. Hai lịch được so sánh ở mục~\ref{sec:lech}.
+
+\section{Ba cách đọc tệp}\label{sec:bacach}
+\begin{itemize}
+\item \textbf{Đọc toàn bộ}: nạp cả tệp vào RAM rồi tìm. Đơn giản, nhưng tốn RAM bằng cỡ tệp.
+\item \textbf{Đọc theo khối}: đọc khối cỡ cố định, tìm, rồi giữ lại $m_{\max}-1$ byte cuối cho khối sau. Quy tắc ranh giới giống hệt khi chia cho luồng, nên hai mức dùng chung một hàm.
+\item \textbf{Hai bộ đệm}: trong khi các luồng tìm trên bộ đệm này, một luồng riêng đọc khối tiếp theo vào bộ đệm kia.
+\end{itemize}
+Nếu $R$ là thời gian đọc và $C$ là thời gian tìm của cả tệp, hai cách đầu mất khoảng $R+C$, còn hai bộ đệm mất khoảng $\max(R,C)$.
+\begin{figure}[!ht]\centering
+\begin{tikzpicture}[x=1.05cm,y=.75cm,font=\footnotesize]
+\tikzset{r/.style={draw,fill=hustblue!18},c/.style={draw,fill=hustred!18}}
+\node[left]at(0,3.4){Theo khối};
+\foreach \i in{0,1,2}{\draw[r](\i*3.6,3)rectangle+(2,.8);\node at(\i*3.6+1,3.4){đọc \the\numexpr\i+1};\draw[c](\i*3.6+2,3)rectangle+(1.6,.8);\node at(\i*3.6+2.8,3.4){tìm \the\numexpr\i+1};}
+\node[left]at(0,1.6){Luồng đọc};\node[left]at(0,.6){Luồng tìm};
+\foreach \i in{0,1,2}{\draw[r](\i*2,1.2)rectangle+(2,.8);\node at(\i*2+1,1.6){đọc \the\numexpr\i+1};\draw[c](\i*2+2,.2)rectangle+(1.6,.8);\node at(\i*2+2.8,.6){tìm \the\numexpr\i+1};}
+\draw[-{Stealth}](0,-.2)--(11.4,-.2)node[below left]{thời gian};
+\end{tikzpicture}
+\caption{Đọc theo khối (trên) và hai bộ đệm (dưới)}\label{fig:double}
+\end{figure}

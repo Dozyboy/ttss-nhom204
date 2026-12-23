@@ -1,0 +1,45 @@
+\chapter{Cài đặt}\label{ch:caidat}
+\section{Tổ chức mã nguồn}
+\begin{table}[H]\centering\small
+\caption{Các thành phần chính trong \texttt{src/search}}
+\begin{tabularx}{\textwidth}{@{}l L@{}}
+\toprule
+Tệp & Nội dung\\\midrule
+\m{naive.hpp} & vét cạn, dùng làm đáp án đối chứng\\
+\m{kmp.hpp}, \m{aho_corasick.hpp} & hai thuật toán, cùng giao diện \m{scan(buf, from, own, to, ...)}\\
+\m{parallel.hpp} & chia khối, gối đầu, lập lịch, gom kết quả\\
+\m{file_io.hpp} & ba cách đọc tệp\\
+\m{main.cpp} & đọc tham số, đo thời gian, ghi CSV\\
+\bottomrule
+\end{tabularx}
+\end{table}
+Hàm \m{scan} quét từ \m{from} đến \m{to} nhưng chỉ ghi nhận lần khớp có byte cuối từ \m{own} trở đi. Nhờ giao diện này, phần song song không cần biết thuật toán bên trong. Chương trình C++ không dùng thư viện ngoài.
+
+\section{Vòng quét của Aho--Corasick}
+Các bảng được dàn phẳng thành mảng liên tục. Bit cao nhất của mỗi mục chuyển cho biết trạng thái đích có khớp hay không, nên đa số byte chỉ cần một lần đọc bảng và một phép kiểm tra bit.
+\input{ma/ac_scan}
+
+\section{Vùng song song}
+\input{ma/song_song}
+Biến \m{local} nằm trên ngăn xếp của từng luồng và chỉ được chuyển vào \m{part[c]} một lần ở cuối. Nếu ghi thẳng vào \m{part[c]}, phần quản lý của các vector kề nhau nằm chung cache line và gây false sharing.
+
+Để so sánh, chương trình có thêm phương án \m{critical}: mọi luồng đẩy từng kết quả vào một vector chung rồi sắp xếp lại.
+
+\section{An toàn dữ liệu giữa các luồng}
+\begin{table}[H]\centering\small
+\caption{Biến chia sẻ và lý do không có race condition}
+\begin{tabularx}{\textwidth}{@{}l l L@{}}
+\toprule
+Dữ liệu & Ghi bởi & Lý do an toàn\\\midrule
+văn bản, automat & không luồng nào & chỉ đọc trong vùng song song\\
+\m{part[c]} & luồng xử lý khối $c$ & mỗi phần tử có đúng một luồng ghi\\
+mảng kết quả & mọi luồng & các đoạn đích rời nhau nhờ prefix sum\\
+\m{shared} & mọi luồng & nằm trong \m{critical}\\
+bộ đệm còn lại & luồng đọc & phần đuôi được chép xong trước khi luồng đọc chạy; \m{next.get()} là điểm đồng bộ trước khi dùng\\
+\bottomrule
+\end{tabularx}
+\end{table}
+Không có deadlock vì chương trình không bao giờ giữ hai khóa cùng lúc. Bộ nhớ và tệp được giải phóng trong hàm hủy (\m{unique_ptr}, \m{vector}, \m{FileReader}).
+
+\section{Đọc bỏ qua page cache}
+Hệ điều hành giữ tệp vừa đọc trong RAM, nên lần đọc thứ hai không chạm tới đĩa. Để đo cả hai tình huống, chương trình có tùy chọn \m{--direct} mở tệp với cờ \m{FILE_FLAG_NO_BUFFERING}~\cite{msbuf}. Cờ này đòi hỏi địa chỉ bộ đệm và số byte đọc phải căn theo cỡ sector; chương trình căn theo 4096 byte.

@@ -1,0 +1,41 @@
+\chapter{Kiểm thử}\label{ch:kiemthu}
+\section{Nguyên tắc}
+Mọi phiên bản phải trả về \emph{đúng danh sách vị trí} như bản vét cạn, không chỉ đúng số lần khớp. Bản vét cạn đủ ngắn để kiểm tra bằng mắt và không dùng chung mã với KMP hay Aho--Corasick.
+
+\begin{table}[H]\centering\small
+\caption{Các nhóm ca kiểm thử của bài tìm mẫu}
+\begin{tabularx}{\textwidth}{@{}l L@{}}
+\toprule
+Nhóm & Nội dung\\\midrule
+Biết trước đáp án & bảng \textit{fail} của \m{ababaca}; tập mẫu he, she, his, hers trên \m{ushers}\\
+Ca biên & tệp rỗng, tệp ngắn hơn mẫu, khớp ở đầu và cuối, khớp chồng lấn, không có kết quả, byte 0 và 255, tiếng Việt UTF-8\\
+Ngẫu nhiên & 300 văn bản trên bảng chữ nhỏ (nhiều lần khớp), 1--8 mẫu\\
+Tệp & cỡ quanh bội của 4096, mẫu cố ý vắt qua ranh giới, mẫu dài hơn khối đọc\\
+Lặp lại & 500 lần với 8 luồng, lịch \m{dynamic}, khối 37 byte\\
+\bottomrule
+\end{tabularx}
+\end{table}
+Mỗi văn bản được thử với 0 (tuần tự), 1, 2, 3, 4, 8 và 13 luồng, 5 cỡ khối (kể cả khối 1 byte), hai lịch và hai cách gom. Phần đọc tệp thử cả ba cách đọc với ba cỡ khối.
+
+\section{Kết quả}
+\begin{table}[H]\centering\small
+\caption{Kết quả kiểm thử tự động}
+\begin{tabular}{lrr}
+\toprule
+Bộ kiểm thử & Số phép kiểm tra & Lỗi\\\midrule
+\m{test_dot} & 960 & 0\\
+\m{test_search} & 88.467 & 0\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Để chắc rằng bộ kiểm thử thực sự phát hiện được lỗi, nhóm cố ý sửa sai mã trên một bản sao:
+\begin{itemize}
+\item bỏ phần gối đầu: 36.584 phép kiểm tra báo lỗi;
+\item bỏ điều kiện $i\ge \mathit{own}$ trong Aho--Corasick: 25.752 phép kiểm tra báo lỗi;
+\item bỏ điều kiện đó trong KMP: không có lỗi. Đây không phải lỗ hổng của bộ kiểm thử. Với một mẫu dài $m$, đoạn khởi động $m-1$ byte không thể chứa trọn một lần khớp, nên điều kiện này luôn đúng.
+\end{itemize}
+Trên các tệp thí nghiệm lớn, giá trị băm của danh sách kết quả cũng trùng nhau giữa mọi cấu hình có cùng tệp và tập mẫu, từ bản tuần tự đến mọi số luồng và cách đọc (trừ phương án gom \m{critical}, vốn sắp xếp theo thứ tự khác).
+
+\section{Giới hạn}
+GCC trên Windows không có ThreadSanitizer, nên việc không có race condition dựa trên rà soát từng biến chia sẻ (chương~\ref{ch:caidat}) và phép thử lặp, chưa được công cụ chuyên dụng xác nhận.
