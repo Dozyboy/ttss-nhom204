@@ -1,7 +1,6 @@
 // Tiện ích dùng chung: đồng hồ, đọc tham số dòng lệnh, bộ nhớ đỉnh.
 #pragma once
-#include <omp.h>
-
+#include <chrono>
 #include <cstddef>
 #include <cstdint>
 #include <map>
@@ -18,7 +17,11 @@
 #include <sys/resource.h>
 #endif
 
-inline double now() { return omp_get_wtime(); }
+// Không dùng omp_get_wtime: trên MinGW nó chỉ có độ phân giải khoảng 1 ms.
+inline double now() {
+    using namespace std::chrono;
+    return duration<double>(steady_clock::now().time_since_epoch()).count();
+}
 
 // Bộ nhớ vật lý đỉnh của tiến trình (MB).
 inline double peak_mem_mb() {

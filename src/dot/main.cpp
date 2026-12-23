@@ -1,5 +1,7 @@
 // Đo thời gian tích vô hướng, in CSV.
 // Ví dụ: build/dot --algo reduction --n 10000000 --threads 4 --reps 7
+#include <omp.h>
+
 #include <algorithm>
 #include <cmath>
 #include <cstdio>
