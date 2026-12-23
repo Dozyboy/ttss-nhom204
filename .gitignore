@@ -1,0 +1,18 @@
+build/
+data/
+*.exe
+*.o
+__pycache__/
+# file phụ của LaTeX
+*.aux
+*.log
+*.toc
+*.lof
+*.lot
+*.out
+*.nav
+*.snm
+*.vrb
+*.fls
+*.fdb_latexmk
+*.synctex.gz
