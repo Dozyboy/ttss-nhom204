@@ -1,0 +1,220 @@
+% Template HUST: Nguyễn Lê Hải Long. Số liệu lấy từ ../report/so_lieu.tex (sinh từ CSV).
+\documentclass[c,aspectratio=169]{beamer}
+\usepackage[utf8]{vietnam}
+\usepackage{lmodern}
+\usepackage{amsmath,booktabs}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,decorations.pathreplacing}
+\def\slideContentLeftMargin{0.7cm}
+\def\slideContentRightMargin{0.7cm}
+\def\hustHeaderHeight{1cm}
+\usepackage[blue,169]{beamerthemeHUST}
+\graphicspath{{images/}{../results/figures/}}
+\renewcommand{\titlePageTitleX}{-0.5cm}
+\renewcommand{\titlePageTitleY}{-0.5cm}
+\renewcommand{\hustTitleAlign}{\alignLeft}
+\renewcommand{\hustSubtitleAlign}{\alignLeft}
+\renewcommand{\hustAuthorAlign}{\alignLeft}
+\renewcommand{\hustInstAlign}{\alignLeft}
+\definecolor{hustred}{RGB}{170,29,43}
+\definecolor{hustblue}{RGB}{20,40,110}
+\input{../report/so_lieu}
+\addtobeamertemplate{footline}{\vspace*{0.75cm}}{}
+\newcommand{\chot}[1]{\par\vspace{2mm}{\color{hustred}\bfseries #1}}
+\setbeamertemplate{itemize item}{\color{hustred}\textbullet}
+\setlength{\leftmargini}{1.1em}
+
+\title{Tìm kiếm mẫu\\ trong văn bản lớn}
+\subtitle{Tính toán song song -- MI4364}
+\author{\texorpdfstring{Thiệu Quang Minh, Đinh Hải Phong, Đỗ Đình Quân\\ Nhóm 204 -- Mã lớp 174399 \\ GVHD: Vũ Thành Nam}{Nhóm 204}}
+\begin{document}
+\husttitlepage
+\showPageNumber
+\useStyleLogoOnly
+
+\begin{frame}{Hai bài toán}
+\large
+\begin{columns}[T]
+\column{.47\textwidth}
+\textbf{\color{hustblue}Bài chung: tích vô hướng}
+\[ s=\sum_{i=0}^{n-1}a_ib_i \]
+Dễ chia việc. Vấn đề là cách cộng dồn và tốc độ RAM.
+\column{.47\textwidth}
+\textbf{\color{hustblue}Chủ đề 7: tìm mẫu trong văn bản lớn}\\[2mm]
+Tìm \textbf{mọi vị trí} của một hoặc nhiều mẫu trong tệp tới 1 GB.
+\begin{itemize}
+\item Mẫu có thể bị cắt ở ranh giới khối
+\item Đọc tệp có thể chậm hơn cả tìm kiếm
+\end{itemize}
+\end{columns}
+\vspace{8mm}
+Công cụ: C++17, OpenMP. Máy đo: i7-3770K, 4 nhân / 8 luồng, RAM 12 GB.
+\end{frame}
+
+\begin{frame}{Tích vô hướng: speedup phụ thuộc dữ liệu nằm ở đâu}
+\centerline{\includegraphics[width=.95\textwidth,height=4.5cm,keepaspectratio]{dot.pdf}}\vspace{1mm}
+\begin{itemize}
+\item Vừa L3 ($n=4\cdot10^5$): speedup \mDotVuaBon{} với 4 luồng
+\item Vượt L3 ($n=10^7$): dừng ở \mDotLonBon{}, vì các nhân cùng chờ RAM
+\item \texttt{atomic} từng phần tử: chậm hơn tuần tự \mAtomicBon{} lần
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Thuật toán tìm mẫu}
+\large
+\begin{columns}[T]
+\column{.47\textwidth}
+\textbf{\color{hustblue}KMP: một mẫu}
+\begin{itemize}
+\item Bảng \textit{fail}: khi sai thì lùi trong mẫu, không lùi trong văn bản
+\item $O(n+m)$
+\end{itemize}
+\column{.47\textwidth}
+\textbf{\color{hustblue}Aho--Corasick: nhiều mẫu}
+\begin{itemize}
+\item Trie của các mẫu và liên kết thất bại
+\item Bảng chuyển đầy đủ: mỗi byte một lần tra bảng
+\item $O(n+z)$, $z$ là số lần khớp
+\end{itemize}
+\end{columns}
+\chot{Cả hai quét tuần tự: trạng thái ở byte này phụ thuộc các byte trước.}
+\end{frame}
+
+\begin{frame}{Thiết kế theo PCAM}
+\large
+\renewcommand{\arraystretch}{1.5}
+\begin{tabular}{@{}l p{.68\textwidth}@{}}
+\textbf{\color{hustred}P}artitioning & Chia văn bản thành các khối liên tiếp, rời nhau\\
+\textbf{\color{hustred}C}ommunication & Gối đầu $m_{\max}-1$ byte; gom kết quả bằng prefix sum\\
+\textbf{\color{hustred}A}gglomeration & Khối đủ lớn để phần quét thừa không đáng kể\\
+\textbf{\color{hustred}M}apping & \texttt{static} khi tải đều; chia nhỏ khối khi tải lệch\\
+\end{tabular}
+\end{frame}
+
+\begin{frame}{Mẫu vắt qua ranh giới: không sót, không trùng}
+\centering
+\begin{tikzpicture}[x=.95cm,y=.85cm,font=\small]
+\fill[hustblue!12](0,0)rectangle(6.5,.8);\fill[hustred!12](6.5,0)rectangle(13,.8);
+\draw(0,0)rectangle(13,.8);\draw[very thick](6.5,-.25)--(6.5,1.05);
+\node at(2.6,.4){khối $c-1$};\node at(10.4,.4){khối $c$};
+\fill[orange!75](5.6,.12)rectangle(7.3,.68);\node at(6.45,.4){mẫu};
+\draw[-{Stealth},hustblue,very thick](0,-.5)--(6.5,-.5)node[midway,below]{luồng 1};
+\draw[-{Stealth},hustred,very thick](4.6,-1.2)--(13,-1.2)node[midway,below]{luồng 2};
+\draw[dotted](4.6,-1.2)--(4.6,1.2);
+\draw[decorate,decoration={brace,amplitude=5pt}](4.6,1.2)--(6.45,1.2)node[midway,above=6pt]{$m_{\max}-1$ byte};
+\end{tikzpicture}
+\begin{itemize}
+\item Luồng khởi động sớm $m_{\max}-1$ byte
+\item Chỉ ghi nhận lần khớp có \textbf{byte cuối nằm trong khối của mình}
+\item Mỗi byte cuối thuộc đúng một khối, nên mỗi lần khớp được ghi đúng một lần
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Gom kết quả không cần khóa}
+\large
+Mỗi khối ghi vào vector riêng, rồi prefix sum cho biết vị trí chép:
+\[ \mathit{offset}[c+1]=\mathit{offset}[c]+|\mathit{part}[c]| \]
+\begin{itemize}
+\item Các đoạn đích rời nhau: chép song song, không race condition
+\item Thứ tự luôn giống bản tuần tự
+\item Với 2,5 triệu lần khớp, \texttt{critical} chậm hơn \mGomBon{}--\mGomTam{} lần (4--8 luồng)
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Kiểm thử: so từng vị trí với bản vét cạn}
+\large
+\begin{itemize}
+\item \textbf{88.467} phép kiểm tra tìm mẫu và \textbf{960} phép kiểm tra tích vô hướng, 0 lỗi
+\item 0--13 luồng, khối nhỏ tới 1 byte, ba cách đọc tệp
+\item Tệp rỗng, khớp chồng lấn, mẫu dài hơn khối, tiếng Việt UTF-8
+\end{itemize}
+\vspace{2mm}
+\textbf{\color{hustblue}Bộ kiểm thử có bắt được lỗi không?} Cố ý làm sai mã:
+\begin{itemize}
+\item bỏ gối đầu: 36.584 phép kiểm tra báo lỗi
+\item bỏ điều kiện byte cuối (Aho--Corasick): 25.752 phép kiểm tra báo lỗi
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Cách đo}
+\large
+\begin{itemize}
+\item Tệp 64, 256, 1024 MB; 1, 2, 3, 4, 6, 8 luồng
+\item Mỗi cấu hình 7 lần, thứ tự ngẫu nhiên theo vòng, lấy median
+\item Mốc speedup là chương trình tuần tự thật
+\item Đo riêng: dựng automat, đọc tệp, tìm kiếm, gom kết quả
+\end{itemize}
+\chot{Lần đo đầu bị bỏ vì tải nền làm cùng một cấu hình lệch tới 39\%.}
+\end{frame}
+
+\begin{frame}{Tìm kiếm mở rộng tốt, cả chương trình thì không}
+\centerline{\includegraphics[width=.95\textwidth,height=4.5cm,keepaspectratio]{speedup.pdf}}\vspace{1mm}
+\begin{itemize}
+\item 1 GB, 4 luồng: phần tìm \mStBon, toàn chương trình \mSBon
+\item 1 GB, 8 luồng: phần tìm \mStTam, toàn chương trình \mSTam
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Phần đọc tệp giới hạn speedup}
+\begin{columns}[T]
+\column{.55\textwidth}
+\includegraphics[width=\textwidth]{breakdown.pdf}
+\column{.42\textwidth}
+Phần không song song: $f=\mF\%$
+\[ S_p\le\frac{1}{f+\frac{1-f}{p}} \]
+\small
+\begin{tabular}{lrr}
+\toprule
+Luồng & Amdahl & Đo được\\\midrule
+4 & \mAmdBon & \mSBon\\
+8 & \mAmdTam & \mSTam\\
+\bottomrule
+\end{tabular}
+\chot{Dù có vô hạn nhân, speedup không quá \mAmdMax.}
+\end{columns}
+\end{frame}
+
+\begin{frame}{Đọc thẳng từ đĩa: hai bộ đệm có lợi nhất}
+\centerline{\includegraphics[width=.95\textwidth,height=4.5cm,keepaspectratio]{io.pdf}}\vspace{1mm}
+\begin{itemize}
+\item Hai bộ đệm: vừa đọc khối sau, vừa tìm khối trước, nên mất $\max(R,C)$ thay vì $R+C$
+\item Khối 16 MB, 4 luồng, từ đĩa: \mDiaKhoi{} s xuống \mDiaDoi{} s (giảm \mDiaDoiLoi\%)
+\item RAM: \mRamDoi{} MB so với \mRamToanBo{} MB khi đọc toàn bộ
+\end{itemize}
+\end{frame}
+
+\begin{frame}{Số mẫu và dữ liệu lệch}
+\begin{columns}[T]
+\column{.52\textwidth}
+\includegraphics[width=\textwidth]{patterns.pdf}
+\column{.45\textwidth}
+\textbf{\color{hustblue}Nhiều mẫu hơn thì chậm hơn}\\
+Bảng chuyển lớn dần, vượt L2 rồi L3; số lần khớp cũng tăng.\\[4mm]
+\textbf{\color{hustblue}Dữ liệu lệch, 4 luồng}\\
+Speedup phần tìm:
+\begin{itemize}
+\item chia đều: \mLechDeu
+\item khối 1 MB, \texttt{static}: \mLechStatic
+\item khối 1 MB, \texttt{dynamic}: \mLechDong
+\end{itemize}
+\end{columns}
+\end{frame}
+
+\begin{frame}{Kết luận}
+\large
+\begin{itemize}
+\item Gối đầu $m_{\max}-1$ byte và quy tắc byte cuối cho kết quả đúng, không sót, không trùng
+\item Tệp 1 GB: \mTseq{} s xuống \mTTam{} s với 8 luồng
+\item Điểm nghẽn: RAM ở tích vô hướng, đọc tệp ở tìm mẫu
+\end{itemize}
+\vspace{2mm}
+\textbf{\color{hustblue}Hạn chế}
+\begin{itemize}
+\item Một máy 4 nhân, IQR nhiều cấu hình khoảng 10\%; văn bản là dữ liệu sinh
+\item Chưa kiểm tra bằng ThreadSanitizer
+\end{itemize}
+\vspace{5mm}
+{\footnotesize Có dùng Claude Code hỗ trợ viết mã và tài liệu; chi tiết trong \texttt{AI\_USAGE.md}.}
+\end{frame}
+\hustthankyou
+\end{document}
