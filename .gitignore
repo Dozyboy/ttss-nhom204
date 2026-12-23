@@ -1,5 +1,6 @@
-build/
-data/
+/build/
+/data/
+results/quick_*
 *.exe
 *.o
 __pycache__/
