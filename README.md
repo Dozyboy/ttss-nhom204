@@ -43,6 +43,7 @@ python scripts/gen_data.py        # sinh 1,6 GB dữ liệu vào data/, seed c�
 python scripts/env_info.py        # ghi cấu hình máy
 python scripts/run_bench.py       # ghi thêm vào results/*_raw.csv; xóa tệp cũ nếu muốn đo lại từ đầu
 python scripts/plot.py            # bảng tổng hợp và hình trong results/
+python scripts/make_tex.py        # đưa số liệu và đoạn mã vào report/
 ```
 Thử nhanh với 8 MB: thêm `--quick` cho `gen_data.py` và `run_bench.py`. Khi đo nên đóng các ứng dụng khác.
 
@@ -54,6 +55,7 @@ Văn bản được chia khối cho các luồng. Mỗi luồng khởi động a
 - `tests`: kiểm thử và dữ liệu mẫu nhỏ
 - `scripts`: sinh dữ liệu, đo, vẽ
 - `results`: số liệu CSV/JSON và hình
+- `report/`, `slides/`: báo cáo và slide (LaTeX, PDF là `main.pdf`)
 - `docs/giai_thich.md`: giải thích thiết kế theo PCAM và mã nguồn
 
-Không dùng thư viện ngoài cho phần C++. Khai báo dùng AI: `AI_USAGE.md`. Đóng góp: `CONTRIBUTIONS.md`.
+Không dùng thư viện ngoài cho phần C++. Slide dùng template HUST của Nguyễn Lê Hải Long. Khai báo dùng AI: `AI_USAGE.md`. Đóng góp: `CONTRIBUTIONS.md`.
