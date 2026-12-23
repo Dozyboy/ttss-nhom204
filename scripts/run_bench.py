@@ -1,0 +1,98 @@
+"""Chạy toàn bộ thí nghiệm, ghi từng lần đo vào results/dot_raw.csv và results/search_raw.csv.
+
+python scripts/run_bench.py                 # tất cả
+python scripts/run_bench.py --only dot,io   # một số nhóm
+python scripts/run_bench.py --quick         # thử nhanh, ghi vào results/quick_*.csv
+"""
+import argparse
+import csv
+import os
+import subprocess
+import time
+
+THREADS = [1, 2, 3, 4, 6, 8]
+
+
+def run(exe, group, out, **kw):
+    cmd = [os.path.join("build", exe)]
+    for k, v in kw.items():
+        cmd += ["--" + k.replace("_", "-"), str(v)]
+    t = time.time()
+    r = subprocess.run(cmd, capture_output=True, text=True)
+    if r.returncode:
+        raise SystemExit(f"{' '.join(cmd)}\n{r.stderr}")
+    rows = list(csv.DictReader(r.stdout.splitlines()))
+    new = not os.path.exists(out)
+    with open(out, "a", newline="", encoding="utf-8") as f:
+        w = csv.DictWriter(f, ["group"] + list(rows[0]))
+        if new:
+            w.writeheader()
+        for row in rows:
+            w.writerow({"group": group, **row})
+    print(f"[{time.time() - t:6.1f}s] {group}: {' '.join(cmd[1:])}", flush=True)
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--only", default="dot,size,kmp,patterns,chunk,skew,gather,io")
+    ap.add_argument("--reps", type=int, default=7)
+    ap.add_argument("--quick", action="store_true")
+    a = ap.parse_args()
+    q, only = a.quick, a.only.split(",")
+    pre = "results/quick_" if q else "results/"
+    fd, fs = pre + "dot_raw.csv", pre + "search_raw.csv"
+    threads = [1, 4] if q else THREADS
+    mid = "data/t8.txt" if q else "data/t256.txt"
+    small = "data/t8.txt" if q else "data/t64.txt"
+    big = "data/t8.txt" if q else "data/t1024.txt"
+
+    def search(group, **kw):
+        run("search", group, fs, reps=a.reps, **kw)
+
+    if "dot" in only:
+        for n in [10**5, 10**6] if q else [10**5, 10**6, 10**7, 5 * 10**7]:
+            for algo in ("seq", "seq_simd"):
+                run("dot", "dot", fd, algo=algo, n=n, threads=1, reps=a.reps)
+            for algo in ("reduction", "reduction_simd", "critical", "false_sharing", "padded"):
+                for p in threads:
+                    run("dot", "dot", fd, algo=algo, n=n, threads=p, reps=a.reps)
+        for p in threads:  # atomic rất chậm: chỉ đo ở một cỡ
+            run("dot", "dot", fd, algo="atomic", n=10**6, threads=p, reps=a.reps, inner=1)
+    if "size" in only:  # Aho-Corasick 100 mẫu theo cỡ dữ liệu và số luồng
+        for f in dict.fromkeys((small, mid, big)):
+            for p in [0] + threads:
+                search("size", algo="ac", file=f, patterns="data/p100.txt", threads=p)
+    if "kmp" in only:
+        for p in [0] + threads:
+            search("kmp", algo="kmp", file=mid, patterns="data/p1.txt", threads=p)
+    if "patterns" in only:  # số mẫu => cỡ bảng chuyển so với cache
+        for k in (1, 10, 100, 1000, 5000):
+            for p in (0, 4, 8):
+                search("patterns", algo="ac", file=mid, patterns=f"data/p{k}.txt", threads=p)
+    if "chunk" in only:
+        for sched in ("static", "dynamic"):
+            for kb in (1, 4, 64, 1024, 16384, 0):
+                search("chunk", algo="ac", file=mid, patterns="data/p100.txt", threads=8,
+                       sched=sched, chunk_kb=kb)
+    if "skew" in only:  # một phần tư đầu tệp dày đặc kết quả
+        f = "data/t8.txt" if q else "data/t256skew.txt"
+        search("skew", algo="ac", file=f, patterns="data/pdense.txt", threads=0)
+        for sched, kb in (("static", 0), ("static", 1024), ("dynamic", 1024)):
+            search("skew", algo="ac", file=f, patterns="data/pdense.txt", threads=4, sched=sched, chunk_kb=kb)
+    if "gather" in only:
+        for p in (1, 4, 8):
+            for g in ("local", "critical"):
+                search("gather", algo="ac", file=small, patterns="data/pdense.txt", threads=p,
+                       chunk_kb=1024, gather=g)
+    if "io" in only:
+        for direct in (0, 1):
+            for p in (0, 4):
+                search("io", algo="ac", file=big, patterns="data/p100.txt", threads=p, io="whole", direct=direct)
+                for kb in (1024, 16384, 65536):
+                    for io in ("block", "double"):
+                        search("io", algo="ac", file=big, patterns="data/p100.txt", threads=p, io=io,
+                               direct=direct, block_kb=kb)
+
+
+if __name__ == "__main__":
+    main()
