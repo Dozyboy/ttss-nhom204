@@ -70,12 +70,3 @@ Tìm một mẫu trong tệp `data/t256.txt` (256 MiB = 268.435.456 byte), đọ
 - Ở cùng 8 luồng, máy Phong có thời gian thấp hơn máy Minh ở cả DOT và KMP. KMP tận dụng tính toán song song tốt hơn DOT trong các cấu hình được xét; tuy nhiên chi phí đọc dữ liệu giới hạn speedup tổng thể.
 - Hai máy có số lần đo, phiên bản GCC và phần cứng khác nhau. Kết quả phản ánh điều kiện đo thực tế, không thể quy toàn bộ mức chênh lệch cho số nhân CPU. Chưa đo trên máy Phong với số luồng lớn hơn 8 nên không kết luận về hiệu năng ở 10 hoặc 16 luồng.
 
-## 6. Tái tạo biểu đồ
-
-Script `plot_comparison.py` đọc trực tiếp CSV gốc và tạo lại 3 biểu đồ PNG. Từ thư mục gốc repository, chạy (thay đường dẫn máy Minh nếu tên thư mục thực tế khác):
-
-```powershell
-python results/may_phong/plot_comparison.py --minh results/may_minh
-```
-
-Script sử dụng pandas và Matplotlib. Không cần chạy benchmark lại.
