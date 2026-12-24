@@ -17,3 +17,19 @@
 
 ## Tuyên bố
 Nhóm chịu trách nhiệm về tính đúng đắn, bản quyền, số liệu thực nghiệm và mọi nội dung đã nộp.
+
+
+### 2
+
+- Thời gian: 25/12/2026
+- Người sử dụng:[Đinh Hải Phong]
+- Công cụ/mô hình:ChatGPT (GPT-6.2)
+- Mục đích:Hỗ trợ thiết lập môi trường, xử lý lỗi kiểm thử, chạy benchmark, phân tích số liệu thực nghiệm và sử dụng GitHub.
+- Prompt hoặc tóm tắt prompt:** Yêu cầu hướng dẫn cài đặt Git, GCC và Python; chẩn đoán lỗi kiểm thử trên Windows; chạy benchmark DOT và KMP; phân tích mức tăng tốc khi tăng số luồng; viết nhận xét kết quả và hướng dẫn commit.
+- Kết quả: Khắc phục lỗi kiểm thử bằng cách chuyển từ GCC 12.1.0 sang GCC 15.3.0; hỗ trợ phân tích số liệu benchmark và soạn nội dung README.md.
+- Phần đã sử dụng: Hướng dẫn thao tác, xử lý lỗi và nội dung nhận xét trong `results/may_phong/README.md`.
+- Chỉnh sửa và thực hiện của thành viên: Trực tiếp thiết lập môi trường, chạy kiểm thử, tạo dữ liệu, đo hiệu năng trên máy cá nhân và commit kết quả bằng tài khoản GitHub haiphong56.
+- Kiểm chứng: Test DOT gồm 960 kiểm tra và Test Search gồm 88467 kiểm tra, đều không có lỗi. Benchmark được thực hiện 5 lần trên máy Intel Core i5-12600K, 10 nhân, 16 luồng, RAM 32 GB. Số liệu thực tế được lưu trong `results/may_phong/`.
+- Commit/issue liên quan: `0267761` – Số liệu đo trên máy của Phong.
+
+- [ ] Thành viên đã đọc lại toàn bộ mã nguồn, hiểu và giải thích được.
