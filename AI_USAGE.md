@@ -11,7 +11,7 @@
 - Phần đã sử dụng: toàn bộ các phần trên
 - Chỉnh sửa của nhóm: chọn đề tài, phạm vi và yêu cầu; duyệt kế hoạch
 - Kiểm chứng: so mọi phiên bản với bản vét cạn bằng bộ kiểm thử tự động (`make test`); số liệu đo thật trên máy của nhóm, lưu trong `results/`
-- Commit/issue liên quan: các commit có dòng `Co-Authored-By: Claude`
+- Commit/issue liên quan: tất cả các commit ngày 24/12/2026 trong kho này
 
 - [ ] Thành viên đã đọc lại toàn bộ mã nguồn, hiểu và giải thích được.
 
