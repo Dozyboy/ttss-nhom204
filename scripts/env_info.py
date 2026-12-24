@@ -1,5 +1,6 @@
-"""Ghi môi trường thí nghiệm vào results/env.json (Windows)."""
+"""Ghi môi trường thí nghiệm vào results/env.json (Windows). Thư mục khác: thêm tên làm tham số."""
 import json
+import os
 import platform
 import subprocess
 import sys
@@ -28,7 +29,9 @@ def main():
         "python": sys.version.split()[0], "numpy": numpy.__version__,
         "pandas": pandas.__version__, "matplotlib": matplotlib.__version__,
     }
-    with open("results/env.json", "w", encoding="utf-8") as f:
+    out = sys.argv[1] if len(sys.argv) > 1 else "results"
+    os.makedirs(out, exist_ok=True)
+    with open(out + "/env.json", "w", encoding="utf-8") as f:
         json.dump(info, f, ensure_ascii=False, indent=2)
     print(json.dumps(info, ensure_ascii=False, indent=2))
 

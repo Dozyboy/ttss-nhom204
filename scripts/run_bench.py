@@ -6,6 +6,7 @@ thay đổi theo thời gian được rải đều cho các cấu hình, không 
 python scripts/run_bench.py                 # tất cả
 python scripts/run_bench.py --only dot,io   # một số nhóm
 python scripts/run_bench.py --quick         # thử nhanh, ghi vào results/quick_*.csv
+python scripts/run_bench.py --out results/may2   # đo trên máy khác, ghi vào thư mục riêng
 """
 import argparse
 import csv
@@ -51,9 +52,11 @@ def main():
     ap.add_argument("--only", default="dot,size,kmp,patterns,chunk,skew,gather,io")
     ap.add_argument("--reps", type=int, default=7)
     ap.add_argument("--quick", action="store_true")
+    ap.add_argument("--out", default="results")
     a = ap.parse_args()
     q, only = a.quick, a.only.split(",")
-    pre = "results/quick_" if q else "results/"
+    os.makedirs(a.out, exist_ok=True)
+    pre = a.out + ("/quick_" if q else "/")
     fd, fs = pre + "dot_raw.csv", pre + "search_raw.csv"
     threads = [1, 4] if q else THREADS
     mid = "data/t8.txt" if q else "data/t256.txt"
