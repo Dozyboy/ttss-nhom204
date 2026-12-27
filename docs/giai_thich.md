@@ -71,3 +71,6 @@ Mỗi khối có vector riêng. `offset[c+1] = offset[c] + part[c].size()` cho b
 4. **Nếu gối đầu dài hơn `m_max - 1`?** Vẫn đúng, chỉ quét thừa.
 5. **Khi nào `dynamic` tốt hơn `static`?** Khi thời gian xử lý các khối khác nhau nhiều.
 6. **Vì sao không dùng `critical` cho mỗi kết quả?** Các luồng phải xếp hàng; càng nhiều lần khớp càng chậm.
+
+---
+*Tài liệu được soạn với sự hỗ trợ của AI (Claude Code), xem `AI_USAGE.md`.*

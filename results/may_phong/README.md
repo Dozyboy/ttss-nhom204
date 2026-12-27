@@ -70,3 +70,5 @@ Tìm một mẫu trong tệp `data/t256.txt` (256 MiB = 268.435.456 byte), đọ
 - Ở cùng 8 luồng, máy Phong có thời gian thấp hơn máy Minh ở cả DOT và KMP. KMP tận dụng tính toán song song tốt hơn DOT trong các cấu hình được xét; tuy nhiên chi phí đọc dữ liệu giới hạn speedup tổng thể.
 - Hai máy có số lần đo, phiên bản GCC và phần cứng khác nhau. Kết quả phản ánh điều kiện đo thực tế, không thể quy toàn bộ mức chênh lệch cho số nhân CPU. Chưa đo trên máy Phong với số luồng lớn hơn 8 nên không kết luận về hiệu năng ở 10 hoặc 16 luồng.
 
+---
+*Phần nhận xét được soạn với sự hỗ trợ của AI (ChatGPT); số liệu do Phong đo trên máy cá nhân. Xem `AI_USAGE.md`.*

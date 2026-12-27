@@ -58,4 +58,7 @@ Văn bản được chia khối cho các luồng. Mỗi luồng khởi động a
 - `report/`, `slides/`: báo cáo và slide (LaTeX, PDF là `main.pdf`)
 - `docs/giai_thich.md`: giải thích thiết kế theo PCAM và mã nguồn
 
-Không dùng thư viện ngoài cho phần C++. Slide dùng template HUST của Nguyễn Lê Hải Long. Khai báo dùng AI: `AI_USAGE.md`. Đóng góp: `CONTRIBUTIONS.md`.
+Không dùng thư viện ngoài cho phần C++. Slide dùng template HUST của Nguyễn Lê Hải Long. Đóng góp: `CONTRIBUTIONS.md`.
+
+## Sử dụng AI
+Nhóm có dùng Claude Code và ChatGPT hỗ trợ viết mã nguồn, kiểm thử, thí nghiệm, báo cáo, slide và tài liệu. Chi tiết từng lần dùng và cách kiểm chứng: `AI_USAGE.md`.

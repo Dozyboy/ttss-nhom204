@@ -2,7 +2,7 @@
 
 ## Lịch sử
 ### 1
-- Thời gian: 24/12/2026, 28/12/2026 (đưa so sánh hai máy vào báo cáo)
+- Thời gian: 24/12/2026, 28/12/2026 (đưa so sánh hai máy vào báo cáo; bổ sung ghi chú dùng AI trong báo cáo, slide và tài liệu)
 - Người sử dụng: Thiệu Quang Minh
 - Công cụ/mô hình: Claude Code (Claude Opus)
 - Mục đích: hỗ trợ viết mã nguồn, kiểm thử, script thí nghiệm, báo cáo, slide và tài liệu

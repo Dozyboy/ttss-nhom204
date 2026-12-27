@@ -24,3 +24,6 @@ Get-Content build/kq.txt -Encoding utf8
 .\build\search --file data/t256.txt --patterns data/p100.txt --threads 4 --reps 3
 ```
 Câu hỏi thường gặp: mục 4 của `docs/giai_thich.md`.
+
+---
+*Lời nói được soạn với sự hỗ trợ của AI (Claude Code), xem `AI_USAGE.md`.*
