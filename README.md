@@ -54,7 +54,7 @@ Văn bản được chia khối cho các luồng. Mỗi luồng khởi động a
 - `src/dot`, `src/search`, `src/common`: mã nguồn
 - `tests`: kiểm thử và dữ liệu mẫu nhỏ
 - `scripts`: sinh dữ liệu, đo, vẽ
-- `results`: số liệu CSV/JSON và hình
+- `results`: số liệu CSV/JSON và hình; `results/may_phong` là số đo trên máy thứ hai
 - `report/`, `slides/`: báo cáo và slide (LaTeX, PDF là `main.pdf`)
 - `docs/giai_thich.md`: giải thích thiết kế theo PCAM và mã nguồn
 

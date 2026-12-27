@@ -1,5 +1,6 @@
 \chapter{Thực nghiệm và phân tích}\label{ch:thucnghiem}
 \section{Môi trường và cách đo}
+Các thí nghiệm trong chương này chạy trên máy của Minh (bảng~\ref{tab:env}). Riêng mục~\ref{sec:haimay} so sánh thêm với máy của Phong.
 \begin{table}[H]\centering\small
 \caption{Môi trường thí nghiệm}\label{tab:env}
 \begin{tabularx}{\textwidth}{@{}l L@{}}
@@ -94,3 +95,37 @@ Ba cách đọc ở mục~\ref{sec:bacach} được đo trong hai tình huống:
 \item \textbf{Khi tệp ở page cache}, hai bộ đệm với khối 16 MB và 4 luồng vẫn tốt nhất: \mCacheDoi{} s so với \mCacheKhoi{} s. Với khối 1 MB thì không có lợi, vì mỗi khối phải tạo một luồng đọc mới.
 \end{itemize}
 Cột ``tuần tự'' của hai bộ đệm thực chất dùng hai luồng, một đọc và một tìm. Vì vậy không nên lấy nó làm mốc speedup.
+
+\section{So sánh trên hai máy}\label{sec:haimay}
+Để kiểm tra các nhận xét trên có phụ thuộc vào máy hay không, Phong đo lại tích vô hướng và KMP trên máy của mình (bảng~\ref{tab:haimay}) bằng cùng mã nguồn, cùng script và cùng seed sinh dữ liệu. Bộ kiểm thử cũng chạy trên máy này và không có lỗi.
+\begin{table}[H]\centering\small
+\caption{Cấu hình hai máy}\label{tab:haimay}
+\begin{tabularx}{\textwidth}{@{}l L L@{}}
+\toprule
+ & Máy Phong & Máy Minh\\\midrule
+CPU & Intel Core i5-12600K, 10 nhân / 16 luồng & Intel Core i7-3770K, 4 nhân / 8 luồng\\
+L3 & 20 MB & 8 MB\\
+RAM & 32 GB, 3200 MHz & 12 GB, 1600 MHz\\
+Trình biên dịch & GCC 15.3.0 & GCC \mGcc\\
+Số lần đo mỗi cấu hình & 5 & 7\\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\begin{table}[H]\centering\footnotesize
+\caption{Speedup của tích vô hướng (\texttt{reduction}) so với bản tuần tự trên cùng máy}\label{tab:haimaydot}
+\begin{tabular}{lrrrrrrr}
+ & & \multicolumn{3}{c}{Máy Phong} & \multicolumn{3}{c}{Máy Minh}\\
+\bangHaiMayDot\end{tabular}
+\end{table}
+\textbf{Tích vô hướng.} Khác biệt rõ nhất nằm ở $n=10^6$. Hai vector chiếm 15,3 MB, vừa L3 20 MB của máy Phong nhưng vượt L3 8 MB của máy Minh. Với 8 luồng, speedup là \mHmDotTrieuPhong{} trên máy Phong và chỉ \mHmDotTrieuMinh{} trên máy Minh. Khi dữ liệu vượt L3 của cả hai máy ($n=5\cdot 10^7$), speedup chỉ còn \mHmDotLonPhong{} và \mHmDotLonMinh{}, dù máy Phong có nhiều nhân hơn. Kết quả này phù hợp với nhận xét ở chương~\ref{ch:dot}: speedup phụ thuộc vào chỗ dữ liệu nằm, và giới hạn là băng thông RAM.
+
+\begin{table}[H]\centering\footnotesize
+\caption{KMP, một mẫu, tệp 256 MB, đọc toàn bộ tệp. Thời gian tính bằng ms, speedup so với bản tuần tự trên cùng máy}\label{tab:haimaykmp}
+\begin{tabular}{lrrrrrrrr}
+ & \multicolumn{4}{c}{Máy Phong} & \multicolumn{4}{c}{Máy Minh}\\
+\bangHaiMayKmp\end{tabular}
+\end{table}
+\textbf{Tìm mẫu.} Mọi lần đo trên hai máy đều cho \mHmKhop{} lần khớp và cùng mã băm của danh sách vị trí. Ở 8 luồng, máy Phong nhanh hơn \mHmNhanhTim{} lần ở phần tìm nhưng chỉ \mHmNhanhTong{} lần ở tổng thời gian. Phần tìm trên máy Phong mở rộng tốt hơn (\mHmTimPhong{} so với \mHmTimMinh{}), còn speedup toàn chương trình lại thấp hơn (\mHmTongPhong{} so với \mHmTongMinh{}). Lý do là phần ngoài tìm kiếm, chủ yếu là đọc tệp, chiếm \mHmDocTiLePhong\% thời gian tuần tự trên máy Phong, so với \mHmDocTiLeMinh\% trên máy Minh. Điều này đúng với định luật Amdahl: CPU tìm càng nhanh thì phần đọc tệp càng chi phối. Tuy vậy, tổng thời gian ở 8 luồng trên máy Minh có IQR khoảng 20\% median, nên chênh lệch speedup toàn chương trình giữa hai máy chỉ có giá trị tham khảo.
+
+Hai máy khác nhau đồng thời về CPU, RAM, trình biên dịch và số lần đo, nên không thể quy chênh lệch cho riêng một yếu tố. Phép so sánh cũng chỉ dừng ở 8 luồng, chưa dùng hết 16 luồng của máy Phong. Số liệu gốc và nhận xét của Phong nằm trong \m{results/may_phong}; ở đó speedup lấy mốc là bản song song chạy 1 luồng nên khác đôi chút so với các bảng trên.

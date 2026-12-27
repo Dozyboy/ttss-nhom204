@@ -185,6 +185,37 @@ mac("mRamToanBo", vn(I("whole", 0, 0, 4).peak_mb, 0))
 mac("mRamKhoi", vn(I("block", 16384, 0, 4).peak_mb, 0))
 mac("mRamDoi", vn(I("double", 16384, 0, 4).peak_mb, 0))
 
+# ---- so sánh hai máy (số liệu của Phong trong results/may_phong)
+P = R + "may_phong/"
+dots, kmps = [], []
+for folder in (P, R):
+    x = pd.read_csv(folder + "dot_raw.csv")
+    x = x[x.group == "dot"].groupby(["algo", "n", "threads"]).time_s.median()
+    dots.append(lambda n, p, x=x: x["seq", n, 1] / x["reduction", n, p])
+    y = pd.read_csv(folder + "search_raw.csv")
+    y = y[y.group == "kmp"]
+    kmps.append((y.groupby("threads")[["compute_s", "total_s"]].median(), set(zip(y.matches, y.hash))))
+assert kmps[0][1] == kmps[1][1] and len(kmps[0][1]) == 1, "hai máy cho kết quả khớp khác nhau"
+table("bangHaiMayDot", "$n$ & Dữ liệu & " + " & ".join(f"$p={p}$" for p in (2, 4, 8)) + " & " + " & ".join(f"$p={p}$" for p in (2, 4, 8)),
+      [[f"${N[n]}$", f"{vn(16 * n / 2**20, 1)} MB"] + [vn(g(n, p)) for g in dots for p in (2, 4, 8)] for n in N])
+rows = []
+for p in [0] + T:
+    row = ["tuần tự" if p == 0 else p]
+    for m, _ in kmps:
+        row += [vn(m.compute_s[p] * 1e3, 0), vn(m.total_s[p] * 1e3, 0)]
+        row += ["--", "--"] if p == 0 else [vn(m.compute_s[0] / m.compute_s[p]), vn(m.total_s[0] / m.total_s[p])]
+    rows.append(row)
+table("bangHaiMayKmp", "Luồng & Tìm & Tổng & $S_{\\text{tìm}}$ & $S$ & Tìm & Tổng & $S_{\\text{tìm}}$ & $S$", rows)
+for (m, _), g, w in zip(kmps, dots, ("Phong", "Minh")):
+    mac("mHmTim" + w, vn(m.compute_s[0] / m.compute_s[8]))
+    mac("mHmTong" + w, vn(m.total_s[0] / m.total_s[8]))
+    mac("mHmDocTiLe" + w, vn(100 * (1 - m.compute_s[0] / m.total_s[0]), 0))
+    mac("mHmDotTrieu" + w, vn(g(10**6, 8)))
+    mac("mHmDotLon" + w, vn(g(5 * 10**7, 8)))
+mac("mHmNhanhTim", vn(kmps[1][0].compute_s[8] / kmps[0][0].compute_s[8]))
+mac("mHmNhanhTong", vn(kmps[1][0].total_s[8] / kmps[0][0].total_s[8]))
+mac("mHmKhop", vn(next(iter(kmps[0][1]))[0], 0))
+
 open("report/so_lieu.tex", "w", encoding="utf-8", newline="\n").write("\n".join(out) + "\n")
 
 # ---- trích mã nguồn: từ dòng chứa `a` đến dòng đầu tiên sau đó bằng đúng `b`
